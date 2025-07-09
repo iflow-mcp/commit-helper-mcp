@@ -1,4 +1,4 @@
-.PHONY: help install dev-install run test lint format clean build check all commit
+.PHONY: help install dev-install run test lint format clean build check all commit mcp-dev mcp-run mcp-version mcp-install
 
 # Default target
 help:
@@ -14,6 +14,10 @@ help:
 	@echo "  build        - Build the package"
 	@echo "  commit       - Create a conventional commit using commitizen"
 	@echo "  all          - Install deps, format, lint, test, and build"
+	@echo "  mcp-dev      - Run MCP server with inspector for development"
+	@echo "  mcp-run      - Run MCP server in production mode"
+	@echo "  mcp-version  - Show MCP SDK version"
+	@echo "  mcp-install  - Install MCP server in Claude desktop app"
 
 # Install dependencies
 install:
@@ -69,3 +73,19 @@ commit:
 # Development server (if applicable)
 dev:
 	uv run python main.py
+
+# MCP SDK Commands
+mcp-dev:
+	uv run mcp dev main.py
+
+# Run MCP server in production mode
+mcp-run:
+	uv run mcp run main.py
+
+# Show MCP SDK version
+mcp-version:
+	uv run mcp version
+
+# Install MCP server in Claude desktop app
+mcp-install:
+	uv run mcp install main.py
