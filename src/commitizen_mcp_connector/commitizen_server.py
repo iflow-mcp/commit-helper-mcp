@@ -347,15 +347,25 @@ if __name__ == "__main__":
     
     async def main():
         logger.info("Starting Commitizen MCP Server...")
-        logger.info(f"Server initialized with {len(mcp._tools)} tools and {len(mcp._resources)} resources")
+        logger.info("Server initialized successfully")
         
-        # List available tools and resources
-        logger.info("Available tools:")
-        for tool_name in mcp._tools.keys():
-            logger.info(f"  - {tool_name}")
+        # List available tools and resources (if accessible)
+        try:
+            tools = getattr(mcp, '_tools', {})
+            resources = getattr(mcp, '_resources', {})
             
-        logger.info("Available resources:")
-        for resource_pattern in mcp._resources.keys():
-            logger.info(f"  - {resource_pattern}")
+            logger.info(f"Server has {len(tools)} tools and {len(resources)} resources")
+            
+            if tools:
+                logger.info("Available tools:")
+                for tool_name in tools.keys():
+                    logger.info(f"  - {tool_name}")
+            
+            if resources:
+                logger.info("Available resources:")
+                for resource_pattern in resources.keys():
+                    logger.info(f"  - {resource_pattern}")
+        except Exception as e:
+            logger.info(f"Could not list tools/resources: {e}")
     
     asyncio.run(main())

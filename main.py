@@ -2,15 +2,16 @@
 Main entry point for the Commitizen MCP Connector server.
 """
 
+import asyncio
 from src.commitizen_mcp_connector.commitizen_server import mcp
 
 # Export the server for MCP dev tools
 server = mcp
 
-def main():
-    print("Commitizen MCP Connector server initialized!")
-    print(f"Server has {len(mcp._tools)} tools and {len(mcp._resources)} resources")
-
+async def main():
+    """Run the MCP server in stdio mode."""
+    # Run the FastMCP server
+    await mcp.run()
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())
