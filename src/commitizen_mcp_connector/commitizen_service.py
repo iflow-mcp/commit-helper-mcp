@@ -11,6 +11,8 @@ from commitizen import factory
 from commitizen.config import BaseConfig
 from commitizen.exceptions import CommitizenException
 
+from .plugin_adapters import PluginAdapterFactory, PluginAdapter
+
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +25,13 @@ class CommitzenService:
         try:
             self.config = BaseConfig()
             self.committer = factory.committer_factory(self.config)
-            logger.info(f"Initialized CommitzenService with plugin: {self.committer.__class__.__name__}")
+            
+            # Initialize plugin adapter
+            plugin_name = self.committer.__class__.__name__
+            self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
+            
+            logger.info(f"Initialized CommitzenService with plugin: {plugin_name}")
+            logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
         except Exception as e:
             logger.error(f"Failed to initialize CommitzenService: {e}")
             raise RuntimeError(f"Service initialization failed: {e}")
@@ -33,7 +41,13 @@ class CommitzenService:
         try:
             self.config = BaseConfig()
             self.committer = factory.committer_factory(self.config)
+            
+            # Refresh plugin adapter
+            plugin_name = self.committer.__class__.__name__
+            self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
+            
             logger.info("Configuration refreshed successfully")
+            logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
         except Exception as e:
             logger.error(f"Failed to refresh configuration: {e}")
             raise RuntimeError(f"Configuration refresh failed: {e}")
@@ -59,7 +73,11 @@ class CommitzenService:
         """Generate commit message from answers dictionary."""
         try:
             if hasattr(self.committer, 'message'):
-                message = self.committer.message(answers)
+                # Use adapter to map fields to plugin-specific format
+                mapped_answers = self.adapter.map_fields(answers)
+                logger.debug(f"Mapped answers: {mapped_answers}")
+                
+                message = self.committer.message(mapped_answers)
                 logger.debug(f"Generated message: {message}")
                 return message
             else:
@@ -72,15 +90,18 @@ class CommitzenService:
     def validate_message(self, message: str) -> bool:
         """Validate commit message format."""
         try:
+            # First try plugin validation if available
             if hasattr(self.committer, 'pattern'):
                 import re
                 pattern = self.committer.pattern
                 is_valid = bool(re.match(pattern, message))
-                logger.debug(f"Message validation result: {is_valid}")
+                logger.debug(f"Plugin validation result: {is_valid}")
                 return is_valid
             else:
-                logger.warning("Current plugin does not provide validation pattern")
-                return True  # Assume valid if no pattern available
+                # Fall back to adapter validation
+                is_valid = self.adapter.validate_message(message)
+                logger.debug(f"Adapter validation result: {is_valid}")
+                return is_valid
         except Exception as e:
             logger.error(f"Failed to validate message: {e}")
             raise RuntimeError(f"Message validation failed: {e}")

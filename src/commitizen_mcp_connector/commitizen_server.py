@@ -54,20 +54,17 @@ def generate_commit_message(
         Dict containing the generated message and validation status
     """
     try:
-        # Build answers dictionary based on common Commitizen question patterns
+        # Build answers dictionary with all fields (adapter will handle mapping)
         answers = {
-            'prefix': type,
+            'type': type,
+            'prefix': type,  # Some plugins expect 'prefix'
             'subject': subject,
+            'body': body or '',
+            'scope': scope or '',
+            'breaking': breaking or False,
+            'is_breaking_change': breaking or False,  # Some plugins expect this name
+            'footer': footer or ''
         }
-        
-        if scope:
-            answers['scope'] = scope
-        if body:
-            answers['body'] = body
-        if breaking is not None:
-            answers['is_breaking_change'] = breaking
-        if footer:
-            answers['footer'] = footer
             
         # Generate the message
         message = service.generate_message(answers)
@@ -93,7 +90,15 @@ def generate_commit_message(
         return {
             "error": str(e),
             "message": None,
-            "is_valid": False
+            "is_valid": False,
+            "parameters": {
+                "type": type,
+                "subject": subject,
+                "body": body,
+                "scope": scope,
+                "breaking": breaking,
+                "footer": footer
+            }
         }
 
 
