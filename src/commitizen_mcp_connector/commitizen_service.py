@@ -21,8 +21,15 @@ logger = logging.getLogger(__name__)
 class CommitzenService:
     """Service class for direct Commitizen API integration."""
     
-    def __init__(self):
-        """Initialize the service with BaseConfig and committer factory."""
+    def __init__(self, repo_path: Optional[str] = None):
+        """
+        Initialize the service with BaseConfig and committer factory.
+        
+        Args:
+            repo_path: Optional path to git repository. If not provided, will check
+                      COMMITIZEN_REPO_PATH environment variable, then fall back to
+                      current working directory.
+        """
         try:
             self.config = BaseConfig()
             self.committer = factory.committer_factory(self.config)
@@ -31,11 +38,20 @@ class CommitzenService:
             plugin_name = self.committer.__class__.__name__
             self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
             
+            # Determine repository path with priority:
+            # 1. Explicit repo_path parameter
+            # 2. COMMITIZEN_REPO_PATH environment variable
+            # 3. Current working directory (default behavior)
+            target_repo_path = repo_path
+            if not target_repo_path:
+                import os
+                target_repo_path = os.environ.get("COMMITIZEN_REPO_PATH")
+            
             # Initialize git service with error handling
             try:
-                self.git_service = GitService()
+                self.git_service = GitService(repo_path=target_repo_path)
                 self.git_enabled = True
-                logger.info("Git service initialized successfully")
+                logger.info(f"Git service initialized successfully for: {self.git_service.repo_path}")
             except NotAGitProjectError:
                 self.git_service = None
                 self.git_enabled = False
@@ -48,6 +64,8 @@ class CommitzenService:
             logger.info(f"Initialized CommitzenService with plugin: {plugin_name}")
             logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
             logger.info(f"Git operations enabled: {self.git_enabled}")
+            if target_repo_path:
+                logger.info(f"Target repository: {target_repo_path}")
         except Exception as e:
             logger.error(f"Failed to initialize CommitzenService: {e}")
             raise RuntimeError(f"Service initialization failed: {e}")

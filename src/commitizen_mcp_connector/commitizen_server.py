@@ -21,9 +21,9 @@ logger = logging.getLogger(__name__)
 # Initialize FastMCP server
 mcp = FastMCP("Commitizen MCP Connector")
 
-# Initialize global service instance
+# Initialize global service instance with environment variable support
 try:
-    service = CommitzenService()
+    service = CommitzenService()  # Will check COMMITIZEN_REPO_PATH automatically
     logger.info("CommitzenService initialized successfully")
 except Exception as e:
     logger.error(f"Failed to initialize CommitzenService: {e}")
