@@ -312,20 +312,20 @@ class GitService:
                 "preview": self.preview_commit(message, **kwargs)
             }
         
+        # Security: Sanitize commit message for local usage
         try:
-            # Security: Sanitize commit message for local usage
-            try:
-                sanitized_message = sanitize_commit_message(message)
-                logger.debug(f"Sanitized commit message: {sanitized_message}")
-            except ValueError as e:
-                return {
-                    "success": False,
-                    "error": f"Invalid commit message: {e}",
-                    "message": message,
-                    "executed": False
-                }
-            
-            original_cwd = os.getcwd()
+            sanitized_message = sanitize_commit_message(message)
+            logger.debug(f"Sanitized commit message: {sanitized_message}")
+        except ValueError as e:
+            return {
+                "success": False,
+                "error": f"Invalid commit message: {e}",
+                "message": message,
+                "executed": False
+            }
+        
+        original_cwd = os.getcwd()
+        try:
             os.chdir(self.repo_path)
             
             # First check if there's anything to commit

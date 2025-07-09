@@ -37,7 +37,8 @@ def generate_commit_message(
     body: Optional[str] = None,
     scope: Optional[str] = None,
     breaking: Optional[bool] = False,
-    footer: Optional[str] = None
+    footer: Optional[str] = None,
+    include_git_preview: bool = False
 ) -> Dict[str, Any]:
     """
     Generate a commit message with validation using provided parameters.
@@ -49,6 +50,7 @@ def generate_commit_message(
         scope: Optional scope of the change
         breaking: Whether this is a breaking change
         footer: Optional footer (e.g., issue references)
+        include_git_preview: Whether to include git preview in response
     
     Returns:
         Dict containing the generated message and validation status
@@ -72,7 +74,7 @@ def generate_commit_message(
         # Validate the generated message
         is_valid = service.validate_message(message)
         
-        return {
+        result = {
             "message": message,
             "is_valid": is_valid,
             "parameters": {
@@ -84,6 +86,19 @@ def generate_commit_message(
                 "footer": footer
             }
         }
+        
+        # Add git preview if requested and available
+        if include_git_preview and service.git_enabled:
+            try:
+                git_preview = preview_git_commit(message)
+                result["git_preview"] = git_preview
+            except Exception as e:
+                logger.warning(f"Failed to include git preview: {e}")
+                result["git_preview_error"] = str(e)
+        elif include_git_preview and not service.git_enabled:
+            result["git_preview_error"] = "Git operations not available - not in a git repository"
+        
+        return result
         
     except Exception as e:
         logger.error(f"Failed to generate commit message: {e}")
@@ -343,6 +358,654 @@ def refresh_configuration() -> Dict[str, Any]:
             "status": "failed",
             "error": str(e),
             "timestamp": str(__import__('datetime').datetime.now())
+        }
+
+
+# Git Operations MCP Tools
+
+@mcp.tool()
+def get_git_status() -> Dict[str, Any]:
+    """
+    Get current git repository status and staged files.
+    
+    Returns:
+        Dict containing:
+        - git_enabled: Whether git operations are available
+        - staged_files: List of staged file paths
+        - staged_count: Number of staged files
+        - repository_path: Path to git repository
+        - repository_status: Additional status information
+    """
+    try:
+        if not service.git_enabled:
+            return {
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "staged_files": [],
+                "staged_count": 0
+            }
+        
+        status = service.get_repository_status()
+        
+        return {
+            "git_enabled": True,
+            "staged_files": status.get("staged_files", []),
+            "staged_count": status.get("staged_files_count", 0),
+            "repository_path": status.get("repository_path"),
+            "staging_clean": status.get("staging_clean", True),
+            "repository_status": status
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to get git status: {e}")
+        return {
+            "git_enabled": service.git_enabled,
+            "error": str(e),
+            "staged_files": [],
+            "staged_count": 0
+        }
+
+
+@mcp.tool()
+def preview_git_commit(
+    message: str,
+    stage_all: bool = False,
+    sign_off: bool = False
+) -> Dict[str, Any]:
+    """
+    Preview git commit operation without executing (dry-run mode).
+    
+    Args:
+        message: Commit message to preview
+        stage_all: Whether to stage all changes before commit (not implemented yet)
+        sign_off: Whether to add sign-off to commit (not implemented yet)
+        
+    Returns:
+        Dict containing:
+        - message: The commit message
+        - is_valid: Whether message passes validation
+        - files_to_commit: List of files that would be committed
+        - dry_run: Always True for this tool
+        - repository_status: Current repository state
+    """
+    try:
+        if not service.git_enabled:
+            return {
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "message": message,
+                "dry_run": True
+            }
+        
+        # Get preview from service
+        preview_result = service.preview_commit_operation(message)
+        
+        if "error" in preview_result:
+            return {
+                "git_enabled": True,
+                "error": preview_result["error"],
+                "message": message,
+                "dry_run": True
+            }
+        
+        git_preview = preview_result.get("git_preview", {})
+        
+        return {
+            "git_enabled": True,
+            "message": message,
+            "is_valid": preview_result.get("is_valid", False),
+            "files_to_commit": git_preview.get("staged_files", []),
+            "staged_files_count": git_preview.get("staged_files_count", 0),
+            "would_execute": git_preview.get("would_execute", False),
+            "dry_run": True,
+            "repository_status": git_preview
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to preview git commit: {e}")
+        return {
+            "git_enabled": service.git_enabled,
+            "error": str(e),
+            "message": message,
+            "dry_run": True
+        }
+
+
+@mcp.tool()
+def execute_git_commit(
+    message: str,
+    stage_all: bool = False,
+    sign_off: bool = False,
+    force_execute: bool = False
+) -> Dict[str, Any]:
+    """
+    Execute actual git commit with safety checks and user approval.
+    
+    SAFETY: Requires force_execute=True to perform actual commit.
+    
+    Args:
+        message: Commit message to use
+        stage_all: Whether to stage all changes before commit (not implemented yet)
+        sign_off: Whether to add sign-off to commit (not implemented yet)
+        force_execute: Must be True to execute actual commit (safety flag)
+        
+    Returns:
+        Dict containing:
+        - success: Whether commit was successful
+        - message: The commit message used
+        - executed: Whether commit was actually executed
+        - error: Error message (if failed)
+        - dry_run: False if actually executed, True if preview only
+    """
+    try:
+        if not service.git_enabled:
+            return {
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "success": False,
+                "executed": False,
+                "message": message
+            }
+        
+        # Execute commit with safety checks
+        result = service.execute_commit_operation(
+            message=message,
+            force_execute=force_execute
+        )
+        
+        # Add dry_run flag based on execution
+        result["dry_run"] = not result.get("executed", False)
+        result["git_enabled"] = True
+        
+        return result
+        
+    except Exception as e:
+        logger.error(f"Failed to execute git commit: {e}")
+        return {
+            "git_enabled": service.git_enabled,
+            "error": str(e),
+            "success": False,
+            "executed": False,
+            "message": message,
+            "dry_run": True
+        }
+
+
+@mcp.tool()
+def generate_and_commit(
+    type: str,
+    subject: str,
+    body: Optional[str] = None,
+    scope: Optional[str] = None,
+    breaking: Optional[bool] = False,
+    footer: Optional[str] = None,
+    stage_all: bool = True,
+    sign_off: bool = False,
+    preview_only: bool = True
+) -> Dict[str, Any]:
+    """
+    Generate commit message and optionally execute commit in one step.
+    
+    Combines message generation with git operations for streamlined workflow.
+    
+    Args:
+        type: Commit type (feat, fix, docs, etc.)
+        subject: Commit subject/description
+        body: Optional detailed description
+        scope: Optional scope of changes
+        breaking: Whether this is a breaking change
+        footer: Optional footer (e.g., issue references)
+        stage_all: Whether to stage all changes (not implemented yet)
+        sign_off: Whether to add sign-off (not implemented yet)
+        preview_only: If True, only preview (default for safety)
+        
+    Returns:
+        Dict containing:
+        - message: Generated commit message
+        - is_valid: Whether message is valid
+        - git_preview: Preview of git operation (if preview_only=True)
+        - commit_result: Commit execution result (if preview_only=False)
+    """
+    try:
+        # First generate the commit message
+        message_result = generate_commit_message(
+            type=type,
+            subject=subject,
+            body=body,
+            scope=scope,
+            breaking=breaking,
+            footer=footer
+        )
+        
+        if "error" in message_result:
+            return {
+                "error": f"Message generation failed: {message_result['error']}",
+                "message": None,
+                "is_valid": False,
+                "preview_only": preview_only
+            }
+        
+        generated_message = message_result["message"]
+        is_valid = message_result["is_valid"]
+        
+        if not is_valid:
+            return {
+                "error": "Generated message failed validation",
+                "message": generated_message,
+                "is_valid": False,
+                "preview_only": preview_only
+            }
+        
+        # Now handle git operations
+        if not service.git_enabled:
+            return {
+                "message": generated_message,
+                "is_valid": is_valid,
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "preview_only": preview_only
+            }
+        
+        if preview_only:
+            # Get git preview
+            git_preview = preview_git_commit(generated_message)
+            return {
+                "message": generated_message,
+                "is_valid": is_valid,
+                "git_enabled": True,
+                "git_preview": git_preview,
+                "preview_only": True
+            }
+        else:
+            # Execute the commit
+            commit_result = execute_git_commit(
+                message=generated_message,
+                force_execute=True  # Since user explicitly set preview_only=False
+            )
+            return {
+                "message": generated_message,
+                "is_valid": is_valid,
+                "git_enabled": True,
+                "commit_result": commit_result,
+                "preview_only": False
+            }
+        
+    except Exception as e:
+        logger.error(f"Failed to generate and commit: {e}")
+        return {
+            "error": str(e),
+            "message": None,
+            "is_valid": False,
+            "git_enabled": service.git_enabled,
+            "preview_only": preview_only
+        }
+
+
+@mcp.tool()
+def validate_commit_readiness() -> Dict[str, Any]:
+    """
+    Comprehensive validation of repository readiness for commit.
+    
+    Returns:
+        Dict containing:
+        - ready_to_commit: Boolean overall readiness
+        - checks: Dict of individual validation checks
+        - recommendations: List of actions to take before commit
+    """
+    try:
+        if not service.git_enabled:
+            return {
+                "ready_to_commit": False,
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "checks": {},
+                "recommendations": ["Initialize git repository or run from within a git repository"]
+            }
+        
+        # Get repository status
+        status = service.get_repository_status()
+        
+        if "error" in status:
+            return {
+                "ready_to_commit": False,
+                "git_enabled": True,
+                "error": status["error"],
+                "checks": {},
+                "recommendations": ["Check git repository status"]
+            }
+        
+        # Perform readiness checks
+        checks = {
+            "is_git_repository": status.get("is_git_repository", False),
+            "has_staged_files": not status.get("staging_clean", True),
+            "staged_files_count": status.get("staged_files_count", 0)
+        }
+        
+        # Determine overall readiness
+        ready_to_commit = (
+            checks["is_git_repository"] and 
+            checks["has_staged_files"] and 
+            checks["staged_files_count"] > 0
+        )
+        
+        # Generate recommendations
+        recommendations = []
+        if not checks["is_git_repository"]:
+            recommendations.append("Initialize git repository")
+        if not checks["has_staged_files"]:
+            recommendations.append("Stage files for commit using 'git add'")
+        if checks["staged_files_count"] == 0:
+            recommendations.append("Add files to staging area before committing")
+        
+        if ready_to_commit:
+            recommendations.append("Repository is ready for commit")
+        
+        return {
+            "ready_to_commit": ready_to_commit,
+            "git_enabled": True,
+            "checks": checks,
+            "recommendations": recommendations,
+            "repository_status": status
+        }
+        
+    except Exception as e:
+        logger.error(f"Failed to validate commit readiness: {e}")
+        return {
+            "ready_to_commit": False,
+            "git_enabled": service.git_enabled,
+            "error": str(e),
+            "checks": {},
+            "recommendations": ["Check git repository configuration"]
+        }
+
+
+@mcp.tool()
+def stage_files_and_commit(
+    files: List[str],
+    message: str,
+    sign_off: bool = False,
+    dry_run: bool = True
+) -> Dict[str, Any]:
+    """
+    Stage specific files and commit with provided message.
+    
+    Useful for selective commits of specific files.
+    
+    Args:
+        files: List of file paths to stage
+        message: Commit message to use
+        sign_off: Whether to add sign-off (not implemented yet)
+        dry_run: Preview only (default True for safety)
+        
+    Returns:
+        Dict containing staging and commit results
+    """
+    try:
+        if not service.git_enabled:
+            return {
+                "git_enabled": False,
+                "error": "Git operations not available - not in a git repository",
+                "success": False,
+                "files": files,
+                "message": message,
+                "dry_run": dry_run
+            }
+        
+        # Validate message format first
+        is_valid = service.validate_message(message)
+        if not is_valid:
+            return {
+                "error": "Invalid commit message format",
+                "success": False,
+                "files": files,
+                "message": message,
+                "is_valid": False,
+                "dry_run": dry_run,
+                "git_enabled": True
+            }
+        
+        if dry_run:
+            # Preview mode - don't actually stage or commit
+            return {
+                "success": True,
+                "files": files,
+                "message": message,
+                "is_valid": is_valid,
+                "dry_run": True,
+                "git_enabled": True,
+                "preview": {
+                    "would_stage": files,
+                    "would_commit": True,
+                    "commit_message": message
+                }
+            }
+        else:
+            # Actually stage files and commit
+            if not service.git_service:
+                return {
+                    "error": "Git service not available",
+                    "success": False,
+                    "files": files,
+                    "message": message,
+                    "dry_run": dry_run,
+                    "git_enabled": True
+                }
+            
+            # Stage the files
+            stage_result = service.git_service.add_files(*files, force_execute=True)
+            
+            if not stage_result.get("success", False):
+                return {
+                    "error": f"Failed to stage files: {stage_result.get('error', 'Unknown error')}",
+                    "success": False,
+                    "files": files,
+                    "message": message,
+                    "dry_run": dry_run,
+                    "git_enabled": True,
+                    "stage_result": stage_result
+                }
+            
+            # Now commit the staged files
+            commit_result = service.execute_commit_operation(
+                message=message,
+                force_execute=True
+            )
+            
+            return {
+                "success": commit_result.get("success", False),
+                "files": files,
+                "message": message,
+                "is_valid": is_valid,
+                "dry_run": False,
+                "git_enabled": True,
+                "stage_result": stage_result,
+                "commit_result": commit_result
+            }
+        
+    except Exception as e:
+        logger.error(f"Failed to stage files and commit: {e}")
+        return {
+            "error": str(e),
+            "success": False,
+            "files": files,
+            "message": message,
+            "dry_run": dry_run,
+            "git_enabled": service.git_enabled
+        }
+
+
+@mcp.tool()
+def commit_workflow_step(
+    workflow_data: Dict[str, Any],
+    step: str = "generate"
+) -> Dict[str, Any]:
+    """
+    Multi-step commit workflow with state management.
+    
+    Args:
+        workflow_data: Workflow state data
+        step: Current step ("generate" | "preview" | "approve" | "execute")
+        
+    Returns:
+        Dict with workflow state and next step information
+    """
+    try:
+        if step == "generate":
+            # Generate commit message from parameters
+            required_params = ["type", "subject"]
+            for param in required_params:
+                if param not in workflow_data:
+                    return {
+                        "error": f"Missing required parameter: {param}",
+                        "step": step,
+                        "workflow_data": workflow_data,
+                        "next_step": None
+                    }
+            
+            message_result = generate_commit_message(
+                type=workflow_data["type"],
+                subject=workflow_data["subject"],
+                body=workflow_data.get("body"),
+                scope=workflow_data.get("scope"),
+                breaking=workflow_data.get("breaking", False),
+                footer=workflow_data.get("footer")
+            )
+            
+            if "error" in message_result:
+                return {
+                    "error": f"Message generation failed: {message_result['error']}",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            # Update workflow data with generated message
+            updated_workflow = workflow_data.copy()
+            updated_workflow["generated_message"] = message_result["message"]
+            updated_workflow["is_valid"] = message_result["is_valid"]
+            
+            return {
+                "success": True,
+                "step": step,
+                "workflow_data": updated_workflow,
+                "next_step": "preview",
+                "result": message_result
+            }
+        
+        elif step == "preview":
+            # Show commit preview with git status
+            if "generated_message" not in workflow_data:
+                return {
+                    "error": "No generated message found in workflow data",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            preview_result = preview_git_commit(workflow_data["generated_message"])
+            
+            # Update workflow data with preview
+            updated_workflow = workflow_data.copy()
+            updated_workflow["preview_result"] = preview_result
+            
+            return {
+                "success": True,
+                "step": step,
+                "workflow_data": updated_workflow,
+                "next_step": "approve",
+                "result": preview_result
+            }
+        
+        elif step == "approve":
+            # Validate approval and prepare execution
+            if "generated_message" not in workflow_data:
+                return {
+                    "error": "No generated message found in workflow data",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            # Check if user has explicitly approved
+            user_approved = workflow_data.get("user_approved", False)
+            if not user_approved:
+                return {
+                    "error": "User approval required before execution",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": "execute",
+                    "approval_required": True,
+                    "message": "Set 'user_approved': true in workflow_data to proceed"
+                }
+            
+            # Validate readiness
+            readiness = validate_commit_readiness()
+            
+            updated_workflow = workflow_data.copy()
+            updated_workflow["readiness_check"] = readiness
+            updated_workflow["ready_for_execution"] = readiness.get("ready_to_commit", False)
+            
+            return {
+                "success": True,
+                "step": step,
+                "workflow_data": updated_workflow,
+                "next_step": "execute" if readiness.get("ready_to_commit", False) else None,
+                "result": readiness
+            }
+        
+        elif step == "execute":
+            # Perform actual commit with all safety checks
+            if "generated_message" not in workflow_data:
+                return {
+                    "error": "No generated message found in workflow data",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            if not workflow_data.get("user_approved", False):
+                return {
+                    "error": "User approval required for execution",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            # Execute the commit
+            commit_result = execute_git_commit(
+                message=workflow_data["generated_message"],
+                force_execute=True
+            )
+            
+            updated_workflow = workflow_data.copy()
+            updated_workflow["commit_result"] = commit_result
+            updated_workflow["completed"] = commit_result.get("success", False)
+            
+            return {
+                "success": commit_result.get("success", False),
+                "step": step,
+                "workflow_data": updated_workflow,
+                "next_step": None,
+                "result": commit_result,
+                "workflow_completed": True
+            }
+        
+        else:
+            return {
+                "error": f"Unknown workflow step: {step}",
+                "step": step,
+                "workflow_data": workflow_data,
+                "next_step": None,
+                "valid_steps": ["generate", "preview", "approve", "execute"]
+            }
+        
+    except Exception as e:
+        logger.error(f"Failed to execute workflow step: {e}")
+        return {
+            "error": str(e),
+            "step": step,
+            "workflow_data": workflow_data,
+            "next_step": None
         }
 
 
