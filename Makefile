@@ -75,7 +75,7 @@ dev:
 
 # MCP SDK Commands
 mcp-dev:
-	uv run mcp dev main.py
+	DANGEROUSLY_OMIT_AUTH=true uv run mcp dev main.py
 
 # Run MCP server in production mode
 mcp-run:
