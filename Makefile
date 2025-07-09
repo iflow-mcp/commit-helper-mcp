@@ -31,10 +31,9 @@ dev-install:
 run:
 	uv run python main.py
 
-# Run tests (placeholder - add test framework as needed)
+# Run tests
 test:
-	@echo "No tests configured yet. Add pytest or your preferred test framework."
-	# uv run pytest
+	uv run pytest -v -x
 
 # Run linting checks (placeholder - add linter as needed)
 lint:
