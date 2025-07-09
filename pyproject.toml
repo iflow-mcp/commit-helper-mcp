@@ -1,6 +1,6 @@
 [project]
 name = "commitizen-mcp-connector"
-dynamic = ["version"]
+version = "0.2.0"
 description = "MCP server for Commitizen integration with direct API access"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -42,7 +42,7 @@ build-backend = "hatchling.build"
 packages = ["src/commitizen_mcp_connector"]
 
 [tool.hatch.version]
-path = "src/commitizen_mcp_connector/__init__.py"
+path = "src/__version__.py"
 
 [tool.black]
 line-length = 88
