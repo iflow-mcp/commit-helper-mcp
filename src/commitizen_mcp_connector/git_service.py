@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional, Union
 import os
 import subprocess
+import re
 
 # Commitizen git APIs (verified as available)
 from commitizen.git import (
@@ -28,6 +29,83 @@ from commitizen.exceptions import (
 from commitizen.config import BaseConfig
 
 logger = logging.getLogger(__name__)
+
+
+# Security functions for local usage
+def sanitize_commit_message(message: str) -> str:
+    """
+    Basic sanitization for commit messages in local usage.
+    
+    Args:
+        message: Raw commit message
+        
+    Returns:
+        Sanitized commit message
+        
+    Raises:
+        ValueError: If message is invalid or too long
+    """
+    if not message or not message.strip():
+        raise ValueError("Commit message cannot be empty")
+    
+    # Remove dangerous shell metacharacters for local security
+    dangerous_chars = ['`', '$', ';', '|', '&', '>', '<', '\x00']
+    sanitized = message
+    for char in dangerous_chars:
+        sanitized = sanitized.replace(char, '')
+    
+    # Basic length limit for local usage
+    if len(sanitized) > 1000:
+        raise ValueError("Commit message too long (max 1000 characters)")
+    
+    # Remove excessive whitespace
+    sanitized = re.sub(r'\s+', ' ', sanitized.strip())
+    
+    if not sanitized:
+        raise ValueError("Commit message becomes empty after sanitization")
+    
+    return sanitized
+
+
+def validate_file_path(file_path: str, repo_root: Path) -> str:
+    """
+    Basic path validation for local usage.
+    
+    Args:
+        file_path: File path to validate
+        repo_root: Repository root path
+        
+    Returns:
+        Validated file path
+        
+    Raises:
+        ValueError: If path is invalid or outside repository
+    """
+    if not file_path or not file_path.strip():
+        raise ValueError("File path cannot be empty")
+    
+    try:
+        # Resolve path and ensure it's within repository
+        full_path = (repo_root / file_path).resolve()
+        repo_root_resolved = repo_root.resolve()
+        
+        # Check if path is within repository bounds
+        if not str(full_path).startswith(str(repo_root_resolved)):
+            raise ValueError(f"File path outside repository: {file_path}")
+        
+        return file_path.strip()
+    except Exception as e:
+        raise ValueError(f"Invalid file path '{file_path}': {e}")
+
+
+class GitOperationError(Exception):
+    """Custom exception for git operation failures."""
+    pass
+
+
+class CommitValidationError(Exception):
+    """Custom exception for commit validation failures."""
+    pass
 
 
 class GitService:
@@ -215,7 +293,7 @@ class GitService:
     
     def execute_commit(self, message: str, force_execute: bool = False, **kwargs) -> Dict[str, Any]:
         """
-        Execute a commit operation with safety checks.
+        Execute a commit operation with safety checks and security validation.
         
         Args:
             message: Commit message
@@ -235,6 +313,18 @@ class GitService:
             }
         
         try:
+            # Security: Sanitize commit message for local usage
+            try:
+                sanitized_message = sanitize_commit_message(message)
+                logger.debug(f"Sanitized commit message: {sanitized_message}")
+            except ValueError as e:
+                return {
+                    "success": False,
+                    "error": f"Invalid commit message: {e}",
+                    "message": message,
+                    "executed": False
+                }
+            
             original_cwd = os.getcwd()
             os.chdir(self.repo_path)
             
@@ -243,7 +333,7 @@ class GitService:
                 return {
                     "success": False,
                     "error": "No staged changes to commit",
-                    "message": message,
+                    "message": sanitized_message,
                     "executed": False
                 }
             
@@ -252,13 +342,14 @@ class GitService:
             committer_date = kwargs.get('committer_date', None)
             
             # The commit function returns a Command object that's already executed
-            commit_command = commit(message, commit_args, committer_date)
+            commit_command = commit(sanitized_message, commit_args, committer_date)
             
             # Check if the command succeeded
             if commit_command.return_code == 0:
                 return {
                     "success": True,
-                    "message": message,
+                    "message": sanitized_message,
+                    "original_message": message,
                     "executed": True,
                     "command_result": {
                         "return_code": commit_command.return_code,
@@ -271,7 +362,7 @@ class GitService:
                 return {
                     "success": False,
                     "error": f"Git commit failed with return code {commit_command.return_code}: {commit_command.err}",
-                    "message": message,
+                    "message": sanitized_message,
                     "executed": False,
                     "command_result": {
                         "return_code": commit_command.return_code,
@@ -301,7 +392,7 @@ class GitService:
     
     def add_files(self, *files: str, force_execute: bool = False) -> Dict[str, Any]:
         """
-        Add files to staging area.
+        Add files to staging area with path validation.
         
         Args:
             *files: Files to add to staging
@@ -319,17 +410,32 @@ class GitService:
             }
         
         try:
+            # Security: Validate file paths for local usage
+            validated_files = []
+            for file_path in files:
+                try:
+                    validated_path = validate_file_path(file_path, self.repo_path)
+                    validated_files.append(validated_path)
+                except ValueError as e:
+                    return {
+                        "success": False,
+                        "error": f"Invalid file path '{file_path}': {e}",
+                        "files": list(files),
+                        "executed": False
+                    }
+            
             original_cwd = os.getcwd()
             os.chdir(self.repo_path)
             
-            # Execute the add using Commitizen's add function
-            add_command = add(*files)
+            # Execute the add using Commitizen's add function with validated files
+            add_command = add(*validated_files)
             
             # Check if the command succeeded
             if add_command.return_code == 0:
                 return {
                     "success": True,
-                    "files": list(files),
+                    "files": validated_files,
+                    "original_files": list(files),
                     "executed": True,
                     "command_result": {
                         "return_code": add_command.return_code,
@@ -342,7 +448,7 @@ class GitService:
                 return {
                     "success": False,
                     "error": f"Git add failed with return code {add_command.return_code}: {add_command.err}",
-                    "files": list(files),
+                    "files": validated_files,
                     "executed": False,
                     "command_result": {
                         "return_code": add_command.return_code,

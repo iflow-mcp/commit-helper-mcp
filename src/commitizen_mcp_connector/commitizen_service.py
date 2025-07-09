@@ -9,9 +9,10 @@ from typing import Dict, List, Any, Optional
 
 from commitizen import factory
 from commitizen.config import BaseConfig
-from commitizen.exceptions import CommitizenException
+from commitizen.exceptions import CommitizenException, NotAGitProjectError
 
 from .plugin_adapters import PluginAdapterFactory, PluginAdapter
+from .git_service import GitService
 
 
 logger = logging.getLogger(__name__)
@@ -30,8 +31,23 @@ class CommitzenService:
             plugin_name = self.committer.__class__.__name__
             self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
             
+            # Initialize git service with error handling
+            try:
+                self.git_service = GitService()
+                self.git_enabled = True
+                logger.info("Git service initialized successfully")
+            except NotAGitProjectError:
+                self.git_service = None
+                self.git_enabled = False
+                logger.info("Git service disabled - not in a git repository")
+            except Exception as e:
+                self.git_service = None
+                self.git_enabled = False
+                logger.warning(f"Git service initialization failed: {e}")
+            
             logger.info(f"Initialized CommitzenService with plugin: {plugin_name}")
             logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
+            logger.info(f"Git operations enabled: {self.git_enabled}")
         except Exception as e:
             logger.error(f"Failed to initialize CommitzenService: {e}")
             raise RuntimeError(f"Service initialization failed: {e}")
@@ -222,3 +238,133 @@ class CommitzenService:
         except Exception as e:
             logger.error(f"Failed to get commit types: {e}")
             raise RuntimeError(f"Failed to extract commit types: {e}")
+    
+    def preview_commit_operation(
+        self, 
+        message: str, 
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Preview git commit operation with message validation.
+        
+        Combines Commitizen message validation with git preview.
+        
+        Args:
+            message: Commit message to preview
+            **kwargs: Additional commit options
+            
+        Returns:
+            Dict containing preview results and validation status
+        """
+        if not self.git_enabled:
+            return {
+                "error": "Git operations not available - not in a git repository",
+                "git_enabled": False,
+                "message": message
+            }
+        
+        try:
+            # Validate message using existing Commitizen validation
+            is_valid = self.validate_message(message)
+            
+            # Get git preview
+            git_preview = self.git_service.preview_commit(message, **kwargs)
+            
+            return {
+                "message": message,
+                "is_valid": is_valid,
+                "git_preview": git_preview,
+                "git_enabled": True
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to preview commit operation: {e}")
+            return {
+                "error": str(e),
+                "message": message,
+                "git_enabled": True
+            }
+    
+    def execute_commit_operation(
+        self, 
+        message: str, 
+        force_execute: bool = False,
+        **kwargs
+    ) -> Dict[str, Any]:
+        """
+        Execute git commit with full validation pipeline.
+        
+        Combines message validation, safety checks, and execution.
+        
+        Args:
+            message: Commit message
+            force_execute: Must be True for actual execution
+            **kwargs: Additional commit options
+            
+        Returns:
+            Dict containing execution results
+        """
+        if not self.git_enabled:
+            return {
+                "error": "Git operations not available - not in a git repository",
+                "success": False,
+                "git_enabled": False
+            }
+        
+        try:
+            # Validate message format first
+            is_valid = self.validate_message(message)
+            if not is_valid:
+                return {
+                    "error": "Invalid commit message format",
+                    "success": False,
+                    "message": message,
+                    "is_valid": False,
+                    "git_enabled": True
+                }
+            
+            # Execute commit with safety checks
+            result = self.git_service.execute_commit(
+                message=message,
+                force_execute=force_execute,
+                **kwargs
+            )
+            
+            # Add validation info to result
+            result["is_valid"] = is_valid
+            result["git_enabled"] = True
+            
+            return result
+            
+        except Exception as e:
+            logger.error(f"Failed to execute commit operation: {e}")
+            return {
+                "error": str(e),
+                "success": False,
+                "message": message,
+                "git_enabled": True
+            }
+    
+    def get_repository_status(self) -> Dict[str, Any]:
+        """
+        Get git repository status if available.
+        
+        Returns:
+            Dict containing repository status or error info
+        """
+        if not self.git_enabled:
+            return {
+                "error": "Git operations not available - not in a git repository",
+                "git_enabled": False
+            }
+        
+        try:
+            status = self.git_service.get_repository_status()
+            status["git_enabled"] = True
+            return status
+        except Exception as e:
+            logger.error(f"Failed to get repository status: {e}")
+            return {
+                "error": str(e),
+                "git_enabled": True
+            }
