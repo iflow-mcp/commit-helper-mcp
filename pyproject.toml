@@ -58,6 +58,10 @@ tag_format = "v$version"
 version_scheme = "semver"
 version_provider = "pep621"
 update_changelog_on_bump = true
+annotated_tag = true
+version_files = [
+    "src/__version__.py"
+]
 
 [dependency-groups]
 dev = [
