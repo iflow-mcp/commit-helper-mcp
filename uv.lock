@@ -138,7 +138,6 @@ wheels = [
 
 [[package]]
 name = "commitizen-mcp-connector"
-version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "commitizen" },
