@@ -78,11 +78,11 @@ line-length = 88
 6. ✅ Build system configuration
 
 ## Success Criteria
-- [ ] `pyproject.toml` contains MCP SDK and Commitizen dependencies
-- [ ] Project metadata is complete and accurate
-- [ ] Dependencies are compatible with Python 3.13+
-- [ ] Can install with `uv pip install -e .`
-- [ ] MCP CLI tools are available after installation
+- [x] `pyproject.toml` contains MCP SDK and Commitizen dependencies
+- [x] Project metadata is complete and accurate
+- [x] Dependencies are compatible with Python 3.13+
+- [x] Can install with `make install`
+- [x] MCP CLI tools are available after installation
 
 ## Next Task
 After completion, proceed to Task 02: Create Commitizen Service
