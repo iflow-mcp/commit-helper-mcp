@@ -1,0 +1,203 @@
+"""
+Commitizen Service
+
+Service class that wraps Commitizen's internal APIs for direct integration.
+"""
+
+import logging
+from typing import Dict, List, Any, Optional
+
+from commitizen import factory
+from commitizen.config import BaseConfig
+from commitizen.exceptions import CommitizenException
+
+
+logger = logging.getLogger(__name__)
+
+
+class CommitzenService:
+    """Service class for direct Commitizen API integration."""
+    
+    def __init__(self):
+        """Initialize the service with BaseConfig and committer factory."""
+        try:
+            self.config = BaseConfig()
+            self.committer = factory.committer_factory(self.config)
+            logger.info(f"Initialized CommitzenService with plugin: {self.committer.__class__.__name__}")
+        except Exception as e:
+            logger.error(f"Failed to initialize CommitzenService: {e}")
+            raise RuntimeError(f"Service initialization failed: {e}")
+    
+    def refresh_config(self) -> None:
+        """Reload configuration if it changes."""
+        try:
+            self.config = BaseConfig()
+            self.committer = factory.committer_factory(self.config)
+            logger.info("Configuration refreshed successfully")
+        except Exception as e:
+            logger.error(f"Failed to refresh configuration: {e}")
+            raise RuntimeError(f"Configuration refresh failed: {e}")
+    
+    def get_questions(self) -> List[Dict[str, Any]]:
+        """Get interactive questions from current plugin."""
+        try:
+            if hasattr(self.committer, 'questions'):
+                questions = self.committer.questions
+                # Handle case where questions might be callable
+                if callable(questions):
+                    questions = questions()
+                logger.debug(f"Retrieved {len(questions)} questions from plugin")
+                return questions
+            else:
+                logger.warning("Current plugin does not support questions")
+                return []
+        except Exception as e:
+            logger.error(f"Failed to get questions: {e}")
+            raise RuntimeError(f"Failed to retrieve questions: {e}")
+    
+    def generate_message(self, answers: Dict[str, Any]) -> str:
+        """Generate commit message from answers dictionary."""
+        try:
+            if hasattr(self.committer, 'message'):
+                message = self.committer.message(answers)
+                logger.debug(f"Generated message: {message}")
+                return message
+            else:
+                logger.error("Current plugin does not support message generation")
+                raise RuntimeError("Plugin does not support message generation")
+        except Exception as e:
+            logger.error(f"Failed to generate message: {e}")
+            raise RuntimeError(f"Message generation failed: {e}")
+    
+    def validate_message(self, message: str) -> bool:
+        """Validate commit message format."""
+        try:
+            if hasattr(self.committer, 'pattern'):
+                import re
+                pattern = self.committer.pattern
+                is_valid = bool(re.match(pattern, message))
+                logger.debug(f"Message validation result: {is_valid}")
+                return is_valid
+            else:
+                logger.warning("Current plugin does not provide validation pattern")
+                return True  # Assume valid if no pattern available
+        except Exception as e:
+            logger.error(f"Failed to validate message: {e}")
+            raise RuntimeError(f"Message validation failed: {e}")
+    
+    def get_example(self) -> str:
+        """Get example commit message."""
+        try:
+            if hasattr(self.committer, 'example'):
+                example = self.committer.example
+                # Handle case where example might be callable
+                if callable(example):
+                    example = example()
+                # Ensure it's a string
+                example_str = str(example) if example is not None else "No example available"
+                logger.debug(f"Retrieved example: {example_str}")
+                return example_str
+            else:
+                logger.warning("Current plugin does not provide example")
+                return "No example available for current plugin"
+        except Exception as e:
+            logger.error(f"Failed to get example: {e}")
+            raise RuntimeError(f"Failed to retrieve example: {e}")
+    
+    def get_schema(self) -> Dict[str, Any]:
+        """Get commit message schema."""
+        try:
+            if hasattr(self.committer, 'schema'):
+                schema = self.committer.schema
+                # Handle case where schema might be callable
+                if callable(schema):
+                    schema = schema()
+                # Ensure it's a dict
+                if isinstance(schema, dict):
+                    logger.debug("Retrieved schema from plugin")
+                    return schema
+                else:
+                    logger.debug("Schema is not a dict, wrapping it")
+                    return {"schema": schema}
+            elif hasattr(self.committer, 'schema_pattern'):
+                # Some plugins might use schema_pattern instead
+                schema_pattern = self.committer.schema_pattern
+                logger.debug("Retrieved schema pattern from plugin")
+                return {"pattern": schema_pattern}
+            else:
+                logger.warning("Current plugin does not provide schema")
+                return {"message": "No schema available for current plugin"}
+        except Exception as e:
+            logger.error(f"Failed to get schema: {e}")
+            raise RuntimeError(f"Failed to retrieve schema: {e}")
+    
+    def get_info(self) -> Dict[str, Any]:
+        """Get comprehensive plugin information."""
+        try:
+            info = {
+                "plugin_name": self.committer.__class__.__name__,
+                "plugin_module": self.committer.__class__.__module__,
+                "config": {
+                    "name": getattr(self.config, 'name', 'unknown'),
+                    "version": getattr(self.config, 'version', 'unknown'),
+                    "tag_format": getattr(self.config, 'tag_format', None),
+                },
+                "capabilities": {
+                    "has_questions": hasattr(self.committer, 'questions'),
+                    "has_message": hasattr(self.committer, 'message'),
+                    "has_pattern": hasattr(self.committer, 'pattern'),
+                    "has_example": hasattr(self.committer, 'example'),
+                    "has_schema": hasattr(self.committer, 'schema') or hasattr(self.committer, 'schema_pattern'),
+                }
+            }
+            
+            # Add example if available
+            if info["capabilities"]["has_example"]:
+                info["example"] = self.get_example()
+            
+            # Add pattern if available
+            if info["capabilities"]["has_pattern"]:
+                info["pattern"] = getattr(self.committer, 'pattern', None)
+            
+            logger.debug("Retrieved comprehensive plugin info")
+            return info
+        except Exception as e:
+            logger.error(f"Failed to get info: {e}")
+            raise RuntimeError(f"Failed to retrieve plugin info: {e}")
+    
+    def get_commit_types(self) -> List[Dict[str, str]]:
+        """Extract available commit types from questions."""
+        try:
+            questions = self.get_questions()
+            commit_types = []
+            
+            for question in questions:
+                if question.get('name') == 'prefix' and 'choices' in question:
+                    # Handle different choice formats
+                    choices = question['choices']
+                    for choice in choices:
+                        if isinstance(choice, dict):
+                            # Choice is a dict with 'name' and 'value'
+                            commit_types.append({
+                                "name": choice.get('name', choice.get('value', str(choice))),
+                                "value": choice.get('value', choice.get('name', str(choice)))
+                            })
+                        elif isinstance(choice, str):
+                            # Choice is a simple string
+                            commit_types.append({
+                                "name": choice,
+                                "value": choice
+                            })
+                        else:
+                            # Fallback for other formats
+                            commit_types.append({
+                                "name": str(choice),
+                                "value": str(choice)
+                            })
+                    break
+            
+            logger.debug(f"Extracted {len(commit_types)} commit types")
+            return commit_types
+        except Exception as e:
+            logger.error(f"Failed to get commit types: {e}")
+            raise RuntimeError(f"Failed to extract commit types: {e}")
