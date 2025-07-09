@@ -1,0 +1,339 @@
+"""
+Git Service for Commitizen MCP Connector
+
+Provides git operations using Commitizen's native git APIs with safety-first approach.
+All operations default to preview mode with explicit force flags required for execution.
+"""
+
+import logging
+from pathlib import Path
+from typing import Dict, Any, List, Optional, Union
+import os
+import subprocess
+
+# Commitizen git APIs (verified as available)
+from commitizen.git import (
+    is_git_project, 
+    is_staging_clean, 
+    commit, 
+    add,
+    get_commits,
+    GitCommit
+)
+from commitizen.exceptions import (
+    GitCommandError, 
+    NotAGitProjectError, 
+    CommitizenException
+)
+from commitizen.config import BaseConfig
+
+logger = logging.getLogger(__name__)
+
+
+class GitService:
+    """
+    Git operations service using Commitizen's native git APIs.
+    
+    Implements safety-first approach:
+    - All operations default to preview/dry-run mode
+    - Actual execution requires explicit force flags
+    - Repository validation before all operations
+    - Comprehensive error handling
+    """
+    
+    def __init__(self, repo_path: Optional[Union[str, Path]] = None):
+        """
+        Initialize GitService with repository validation.
+        
+        Args:
+            repo_path: Path to git repository (defaults to current directory)
+            
+        Raises:
+            NotAGitProjectError: If path is not a git repository
+        """
+        self.repo_path = Path(repo_path) if repo_path else Path.cwd()
+        self._config: Optional[BaseConfig] = None
+        
+        # Validate repository
+        self._validate_repository()
+        
+        logger.info(f"GitService initialized for repository: {self.repo_path}")
+    
+    def _validate_repository(self) -> None:
+        """
+        Validate that the current path is a git repository.
+        
+        Raises:
+            NotAGitProjectError: If not a git repository
+        """
+        try:
+            # Change to repository directory for validation
+            original_cwd = os.getcwd()
+            os.chdir(self.repo_path)
+            
+            if not is_git_project():
+                raise NotAGitProjectError(f"Not a git repository: {self.repo_path}")
+                
+        except Exception as e:
+            if isinstance(e, NotAGitProjectError):
+                raise
+            raise NotAGitProjectError(f"Repository validation failed: {e}")
+        finally:
+            # Restore original directory
+            os.chdir(original_cwd)
+    
+    def _get_config(self) -> BaseConfig:
+        """
+        Get or create BaseConfig instance.
+        
+        Returns:
+            BaseConfig instance for repository operations
+        """
+        if self._config is None:
+            try:
+                # Initialize with repository context
+                original_cwd = os.getcwd()
+                os.chdir(self.repo_path)
+                
+                self._config = BaseConfig()
+                
+            except Exception as e:
+                logger.error(f"Failed to create BaseConfig: {e}")
+                raise CommitizenException(f"Configuration initialization failed: {e}")
+            finally:
+                # Restore original directory
+                os.chdir(original_cwd)
+        
+        return self._config
+    
+    def get_repository_status(self) -> Dict[str, Any]:
+        """
+        Get current repository status including staging area.
+        
+        Returns:
+            Dict containing repository status information
+        """
+        try:
+            original_cwd = os.getcwd()
+            os.chdir(self.repo_path)
+            
+            # Check if staging area is clean
+            staging_clean = is_staging_clean()
+            
+            # Get staged files using git command (since Commitizen doesn't expose this directly)
+            staged_files = []
+            try:
+                result = subprocess.run(
+                    ["git", "diff", "--cached", "--name-only"],
+                    capture_output=True, text=True, timeout=10
+                )
+                if result.returncode == 0:
+                    staged_files = [f.strip() for f in result.stdout.split('\n') if f.strip()]
+            except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+                logger.warning(f"Could not get staged files: {e}")
+            
+            # Get recent commits for context
+            recent_commits = []
+            try:
+                commits = get_commits()[:5]  # Get last 5 commits
+                for commit_obj in commits:
+                    if hasattr(commit_obj, 'rev') and hasattr(commit_obj, 'title'):
+                        recent_commits.append({
+                            "rev": commit_obj.rev,
+                            "title": commit_obj.title,
+                            "body": getattr(commit_obj, 'body', ''),
+                            "author": getattr(commit_obj, 'author', '')
+                        })
+            except Exception as e:
+                logger.warning(f"Could not get recent commits: {e}")
+            
+            return {
+                "repository_path": str(self.repo_path),
+                "is_git_repository": True,
+                "staging_clean": staging_clean,
+                "staged_files": staged_files,
+                "staged_files_count": len(staged_files),
+                "recent_commits": recent_commits
+            }
+            
+        except Exception as e:
+            logger.error(f"Failed to get repository status: {e}")
+            raise GitCommandError(f"Repository status check failed: {e}")
+        finally:
+            os.chdir(original_cwd)
+    
+    def preview_commit(self, message: str, **kwargs) -> Dict[str, Any]:
+        """
+        Preview a commit operation without executing it.
+        
+        Args:
+            message: Commit message
+            **kwargs: Additional commit options (author, committer_date, etc.)
+            
+        Returns:
+            Dict containing preview information
+        """
+        try:
+            original_cwd = os.getcwd()
+            os.chdir(self.repo_path)
+            
+            # Get current status
+            status = self.get_repository_status()
+            
+            if status["staging_clean"]:
+                return {
+                    "success": False,
+                    "error": "No staged changes to commit",
+                    "staged_files": [],
+                    "message": message,
+                    "would_execute": False
+                }
+            
+            # Prepare commit preview
+            preview = {
+                "success": True,
+                "message": message,
+                "staged_files": status["staged_files"],
+                "staged_files_count": status["staged_files_count"],
+                "would_execute": True,
+                "commit_options": kwargs,
+                "repository_path": str(self.repo_path)
+            }
+            
+            return preview
+            
+        except Exception as e:
+            logger.error(f"Commit preview failed: {e}")
+            return {
+                "success": False,
+                "error": str(e),
+                "message": message,
+                "would_execute": False
+            }
+        finally:
+            os.chdir(original_cwd)
+    
+    def execute_commit(self, message: str, force_execute: bool = False, **kwargs) -> Dict[str, Any]:
+        """
+        Execute a commit operation with safety checks.
+        
+        Args:
+            message: Commit message
+            force_execute: Must be True to actually execute the commit
+            **kwargs: Additional commit options (committer_date, etc.)
+            
+        Returns:
+            Dict containing execution results
+        """
+        if not force_execute:
+            return {
+                "success": False,
+                "error": "force_execute=True required for actual commit execution",
+                "message": message,
+                "executed": False,
+                "preview": self.preview_commit(message, **kwargs)
+            }
+        
+        try:
+            original_cwd = os.getcwd()
+            os.chdir(self.repo_path)
+            
+            # First check if there's anything to commit
+            if is_staging_clean():
+                return {
+                    "success": False,
+                    "error": "No staged changes to commit",
+                    "message": message,
+                    "executed": False
+                }
+            
+            # Execute the commit using Commitizen's commit function
+            commit_args = kwargs.get('args', '')
+            committer_date = kwargs.get('committer_date', None)
+            
+            # The commit function returns a Command object
+            commit_command = commit(message, commit_args, committer_date)
+            
+            # Execute the command (this actually performs the commit)
+            result = commit_command.run()
+            
+            return {
+                "success": True,
+                "message": message,
+                "executed": True,
+                "command_result": result,
+                "repository_path": str(self.repo_path)
+            }
+            
+        except GitCommandError as e:
+            logger.error(f"Git commit failed: {e}")
+            return {
+                "success": False,
+                "error": f"Git commit failed: {e}",
+                "message": message,
+                "executed": False
+            }
+        except Exception as e:
+            logger.error(f"Commit execution failed: {e}")
+            return {
+                "success": False,
+                "error": f"Commit execution failed: {e}",
+                "message": message,
+                "executed": False
+            }
+        finally:
+            os.chdir(original_cwd)
+    
+    def add_files(self, *files: str, force_execute: bool = False) -> Dict[str, Any]:
+        """
+        Add files to staging area.
+        
+        Args:
+            *files: Files to add to staging
+            force_execute: Must be True to actually execute the add
+            
+        Returns:
+            Dict containing execution results
+        """
+        if not force_execute:
+            return {
+                "success": False,
+                "error": "force_execute=True required for actual file staging",
+                "files": list(files),
+                "executed": False
+            }
+        
+        try:
+            original_cwd = os.getcwd()
+            os.chdir(self.repo_path)
+            
+            # Execute the add using Commitizen's add function
+            add_command = add(*files)
+            result = add_command.run()
+            
+            return {
+                "success": True,
+                "files": list(files),
+                "executed": True,
+                "command_result": result,
+                "repository_path": str(self.repo_path)
+            }
+            
+        except GitCommandError as e:
+            logger.error(f"Git add failed: {e}")
+            return {
+                "success": False,
+                "error": f"Git add failed: {e}",
+                "files": list(files),
+                "executed": False
+            }
+        except Exception as e:
+            logger.error(f"Add execution failed: {e}")
+            return {
+                "success": False,
+                "error": f"Add execution failed: {e}",
+                "files": list(files),
+                "executed": False
+            }
+        finally:
+            os.chdir(original_cwd)
