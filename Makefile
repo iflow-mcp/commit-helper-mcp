@@ -1,0 +1,71 @@
+.PHONY: help install dev-install run test lint format clean build check all commit
+
+# Default target
+help:
+	@echo "Available targets:"
+	@echo "  install      - Install dependencies"
+	@echo "  dev-install  - Install development dependencies"
+	@echo "  run          - Run the main application"
+	@echo "  test         - Run tests"
+	@echo "  lint         - Run linting checks"
+	@echo "  format       - Format code"
+	@echo "  check        - Run all checks (lint + test)"
+	@echo "  clean        - Clean build artifacts"
+	@echo "  build        - Build the package"
+	@echo "  commit       - Create a conventional commit using commitizen"
+	@echo "  all          - Install deps, format, lint, test, and build"
+
+# Install dependencies
+install:
+	uv sync
+
+# Install development dependencies
+dev-install:
+	uv sync --dev
+
+# Run the main application
+run:
+	uv run python main.py
+
+# Run tests (placeholder - add test framework as needed)
+test:
+	@echo "No tests configured yet. Add pytest or your preferred test framework."
+	# uv run pytest
+
+# Run linting checks (placeholder - add linter as needed)
+lint:
+	@echo "No linter configured yet. Consider adding ruff, flake8, or pylint."
+	# uv run ruff check .
+	# uv run mypy .
+
+# Format code (placeholder - add formatter as needed)
+format:
+	@echo "No formatter configured yet. Consider adding ruff, black, or autopep8."
+	# uv run ruff format .
+	# uv run black .
+
+# Run all checks
+check: lint test
+
+# Clean build artifacts
+clean:
+	rm -rf build/
+	rm -rf dist/
+	rm -rf *.egg-info/
+	find . -type d -name __pycache__ -exec rm -rf {} +
+	find . -type f -name "*.pyc" -delete
+
+# Build the package
+build: clean
+	uv build
+
+# Run all common development tasks
+all: install format lint test build
+
+# Create a conventional commit using commitizen
+commit:
+	uv tool run --from commitizen cz commit
+
+# Development server (if applicable)
+dev:
+	uv run python main.py
