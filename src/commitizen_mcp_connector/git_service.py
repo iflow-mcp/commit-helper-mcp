@@ -251,19 +251,34 @@ class GitService:
             commit_args = kwargs.get('args', '')
             committer_date = kwargs.get('committer_date', None)
             
-            # The commit function returns a Command object
+            # The commit function returns a Command object that's already executed
             commit_command = commit(message, commit_args, committer_date)
             
-            # Execute the command (this actually performs the commit)
-            result = commit_command.run()
-            
-            return {
-                "success": True,
-                "message": message,
-                "executed": True,
-                "command_result": result,
-                "repository_path": str(self.repo_path)
-            }
+            # Check if the command succeeded
+            if commit_command.return_code == 0:
+                return {
+                    "success": True,
+                    "message": message,
+                    "executed": True,
+                    "command_result": {
+                        "return_code": commit_command.return_code,
+                        "stdout": commit_command.out,
+                        "stderr": commit_command.err
+                    },
+                    "repository_path": str(self.repo_path)
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"Git commit failed with return code {commit_command.return_code}: {commit_command.err}",
+                    "message": message,
+                    "executed": False,
+                    "command_result": {
+                        "return_code": commit_command.return_code,
+                        "stdout": commit_command.out,
+                        "stderr": commit_command.err
+                    }
+                }
             
         except GitCommandError as e:
             logger.error(f"Git commit failed: {e}")
@@ -309,15 +324,32 @@ class GitService:
             
             # Execute the add using Commitizen's add function
             add_command = add(*files)
-            result = add_command.run()
             
-            return {
-                "success": True,
-                "files": list(files),
-                "executed": True,
-                "command_result": result,
-                "repository_path": str(self.repo_path)
-            }
+            # Check if the command succeeded
+            if add_command.return_code == 0:
+                return {
+                    "success": True,
+                    "files": list(files),
+                    "executed": True,
+                    "command_result": {
+                        "return_code": add_command.return_code,
+                        "stdout": add_command.out,
+                        "stderr": add_command.err
+                    },
+                    "repository_path": str(self.repo_path)
+                }
+            else:
+                return {
+                    "success": False,
+                    "error": f"Git add failed with return code {add_command.return_code}: {add_command.err}",
+                    "files": list(files),
+                    "executed": False,
+                    "command_result": {
+                        "return_code": add_command.return_code,
+                        "stdout": add_command.out,
+                        "stderr": add_command.err
+                    }
+                }
             
         except GitCommandError as e:
             logger.error(f"Git add failed: {e}")
