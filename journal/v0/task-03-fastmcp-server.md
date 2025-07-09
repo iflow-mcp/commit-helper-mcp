@@ -58,12 +58,12 @@ Use `@mcp.resource()` decorators for each resource with:
 6. ✅ Type hints and documentation
 
 ## Success Criteria
-- [ ] FastMCP server initializes without errors
-- [ ] All tools are properly decorated and functional
-- [ ] All resources are accessible
-- [ ] Service integration works correctly
-- [ ] Error handling prevents crashes
-- [ ] Server can be tested with `uv run mcp dev commitizen_server.py`
+- [x] FastMCP server initializes without errors
+- [x] All tools are properly decorated and functional
+- [x] All resources are accessible
+- [x] Service integration works correctly
+- [x] Error handling prevents crashes
+- [x] Server can be tested with `uv run mcp dev main.py` (via MCP Inspector)
 
 ## Next Task
 After completion, proceed to Task 04: Testing and Development
