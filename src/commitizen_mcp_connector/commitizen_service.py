@@ -12,7 +12,7 @@ from commitizen.config import BaseConfig
 from commitizen.exceptions import CommitizenException, NotAGitProjectError
 
 from .plugin_adapters import PluginAdapterFactory, PluginAdapter
-from .git_service import GitService
+from .gitpython_service import GitPythonService, GITPYTHON_AVAILABLE, NotAGitProjectError as GitPythonNotAGitProjectError
 
 
 logger = logging.getLogger(__name__)
@@ -47,18 +47,29 @@ class CommitzenService:
                 import os
                 target_repo_path = os.environ.get("COMMITIZEN_REPO_PATH")
             
-            # Initialize git service with error handling
+            # Initialize GitPython service with error handling
             try:
-                self.git_service = GitService(repo_path=target_repo_path)
+                if not GITPYTHON_AVAILABLE:
+                    raise ImportError("GitPython is not available")
+                
+                self.git_service = GitPythonService(repo_path=target_repo_path)
                 self.git_enabled = True
-                logger.info(f"Git service initialized successfully for: {self.git_service.repo_path}")
-            except NotAGitProjectError:
+                self.git_implementation = "GitPython"
+                logger.info(f"GitPython service initialized successfully for: {self.git_service.repo_path}")
+            except (GitPythonNotAGitProjectError, NotAGitProjectError):
                 self.git_service = None
                 self.git_enabled = False
+                self.git_implementation = None
                 logger.info("Git service disabled - not in a git repository")
+            except ImportError as e:
+                self.git_service = None
+                self.git_enabled = False
+                self.git_implementation = None
+                logger.warning(f"GitPython not available: {e}")
             except Exception as e:
                 self.git_service = None
                 self.git_enabled = False
+                self.git_implementation = None
                 logger.warning(f"Git service initialization failed: {e}")
             
             logger.info(f"Initialized CommitzenService with plugin: {plugin_name}")
@@ -368,6 +379,21 @@ class CommitzenService:
                 "git_enabled": True
             }
     
+    def get_git_implementation_info(self) -> Dict[str, Any]:
+        """Get information about the current git implementation."""
+        return {
+            "git_enabled": self.git_enabled,
+            "implementation": self.git_implementation,
+            "enhanced_features": self.git_enabled,  # GitPython always has enhanced features
+            "features": {
+                "basic_operations": self.git_enabled,
+                "enhanced_status": self.git_enabled,
+                "detailed_diffs": self.git_enabled,
+                "commit_statistics": self.git_enabled,
+                "repository_analytics": self.git_enabled
+            }
+        }
+    
     def get_repository_status(self) -> Dict[str, Any]:
         """
         Get git repository status if available.
@@ -384,10 +410,12 @@ class CommitzenService:
         try:
             status = self.git_service.get_repository_status()
             status["git_enabled"] = True
+            status["implementation"] = self.git_implementation
             return status
         except Exception as e:
             logger.error(f"Failed to get repository status: {e}")
             return {
                 "error": str(e),
-                "git_enabled": True
+                "git_enabled": True,
+                "implementation": self.git_implementation
             }

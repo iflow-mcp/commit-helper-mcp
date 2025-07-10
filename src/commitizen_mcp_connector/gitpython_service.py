@@ -363,6 +363,118 @@ class GitPythonService:
                 "executed": False
             }
     
+    def add_files(self, *files: str, force_execute: bool = False) -> Dict[str, Any]:
+        """Replace commitizen.git.add() with GitPython."""
+        if not force_execute:
+            return {
+                "success": False,
+                "error": "force_execute=True required for actual file staging",
+                "files": list(files),
+                "executed": False,
+                "preview": self._preview_add_files(*files)
+            }
+        
+        try:
+            # Validate file paths
+            validated_files = []
+            for file_path in files:
+                validated_path = self._validate_file_path(file_path)
+                validated_files.append(validated_path)
+            
+            # Add files using GitPython
+            self.repo.index.add(validated_files)
+            
+            # Get updated status
+            updated_staged = self.get_staged_files()
+            
+            return {
+                "success": True,
+                "files": validated_files,
+                "executed": True,
+                "repository_path": str(self.repo_path),
+                "updated_staged_files": updated_staged,
+                "staged_files_count": len(updated_staged)
+            }
+            
+        except GitError as e:
+            logger.error(f"Git add failed: {e}")
+            return {
+                "success": False,
+                "error": f"Git add failed: {e}",
+                "files": list(files),
+                "executed": False
+            }
+        except Exception as e:
+            logger.error(f"Add execution failed: {e}")
+            return {
+                "success": False,
+                "error": f"Add execution failed: {e}",
+                "files": list(files),
+                "executed": False
+            }
+    
+    def get_commits(self, max_count: int = 10, since: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Replace commitizen.git.get_commits() with enhanced GitPython implementation."""
+        try:
+            commits = []
+            
+            # Build iterator arguments
+            iter_kwargs = {"max_count": max_count}
+            if since:
+                iter_kwargs["since"] = since
+            
+            for commit in self.repo.iter_commits(**iter_kwargs):
+                # Get commit statistics
+                try:
+                    stats = commit.stats.total
+                    files_changed = stats["files"]
+                    insertions = stats["insertions"]
+                    deletions = stats["deletions"]
+                except Exception:
+                    files_changed = insertions = deletions = 0
+                
+                commits.append({
+                    "sha": commit.hexsha,
+                    "short_sha": commit.hexsha[:8],
+                    "message": commit.message.strip(),
+                    "summary": commit.summary,
+                    "author_name": commit.author.name,
+                    "author_email": commit.author.email,
+                    "committer_name": commit.committer.name,
+                    "committer_email": commit.committer.email,
+                    "authored_date": commit.authored_datetime.isoformat(),
+                    "committed_date": commit.committed_datetime.isoformat(),
+                    "parents": [parent.hexsha[:8] for parent in commit.parents],
+                    "stats": {
+                        "files_changed": files_changed,
+                        "insertions": insertions,
+                        "deletions": deletions
+                    }
+                })
+            return commits
+        except Exception as e:
+            logger.error(f"Failed to get commits: {e}")
+            return []
+    
+    # Utility methods
+    def _validate_file_path(self, file_path: str) -> str:
+        """Validate file path is within repository bounds."""
+        if not file_path or not file_path.strip():
+            raise ValueError("File path cannot be empty")
+        
+        try:
+            # Resolve path and ensure it's within repository
+            full_path = (self.repo_path / file_path).resolve()
+            repo_root_resolved = self.repo_path.resolve()
+            
+            # Check if path is within repository bounds
+            if not str(full_path).startswith(str(repo_root_resolved)):
+                raise ValueError(f"File path outside repository: {file_path}")
+            
+            return file_path.strip()
+        except Exception as e:
+            raise ValueError(f"Invalid file path '{file_path}': {e}")
+    
     def _sanitize_commit_message(self, message: str) -> str:
         """Sanitize commit message for security."""
         if not message or not message.strip():
@@ -385,3 +497,43 @@ class GitPythonService:
             raise ValueError("Commit message becomes empty after sanitization")
         
         return sanitized
+    
+    def _preview_add_files(self, *files: str) -> Dict[str, Any]:
+        """Preview file staging operation."""
+        try:
+            file_info = []
+            for file_path in files:
+                try:
+                    validated_path = self._validate_file_path(file_path)
+                    full_path = self.repo_path / validated_path
+                    
+                    if full_path.exists():
+                        file_info.append({
+                            "file": validated_path,
+                            "exists": True,
+                            "size": full_path.stat().st_size,
+                            "is_tracked": validated_path in [item.a_path for item in self.repo.index.diff(None)]
+                        })
+                    else:
+                        file_info.append({
+                            "file": validated_path,
+                            "exists": False,
+                            "error": "File does not exist"
+                        })
+                except ValueError as e:
+                    file_info.append({
+                        "file": file_path,
+                        "exists": False,
+                        "error": str(e)
+                    })
+            
+            return {
+                "files": file_info,
+                "total_files": len(files),
+                "valid_files": len([f for f in file_info if f.get("exists", False)])
+            }
+        except Exception as e:
+            return {
+                "error": str(e),
+                "files": list(files)
+            }

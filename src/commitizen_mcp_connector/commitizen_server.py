@@ -366,6 +366,30 @@ def refresh_configuration() -> Dict[str, Any]:
         }
 
 
+@mcp.tool()
+def get_git_implementation_info() -> Dict[str, Any]:
+    """
+    Get information about the current git implementation and available features.
+    
+    Returns:
+        Dict containing:
+        - git_enabled: Whether git operations are available
+        - implementation: Current git implementation ("GitPython")
+        - enhanced_features: Whether enhanced features are available
+        - features: Dict of available feature flags
+    """
+    try:
+        return service.get_git_implementation_info()
+    except Exception as e:
+        logger.error(f"Failed to get git implementation info: {e}")
+        return {
+            "error": str(e),
+            "git_enabled": False,
+            "implementation": None,
+            "enhanced_features": False
+        }
+
+
 # Git Operations MCP Tools
 
 @mcp.tool()
