@@ -288,7 +288,7 @@ class CommitzenService:
             is_valid = self.validate_message(message)
             
             # Get git preview
-            git_preview = self.git_service.preview_commit(message, **kwargs)
+            git_preview = self.git_service.preview_commit(message, sign_off=sign_off, **kwargs)
             
             return {
                 "message": message,
