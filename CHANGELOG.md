@@ -1,3 +1,13 @@
+## v0.4.0 (2025-07-09)
+
+### Feat
+
+- add repo_path parameter to generate_and_commit and related tools - Add required repo_path parameter to generate_and_commit tool for consistency - Update validate_commit_readiness to accept repo_path parameter - Update stage_files_and_commit to accept repo_path parameter - Fix commit_workflow_step to properly pass repo_path to validate_commit_readiness - Update all test cases to provide required repo_path parameter - Ensure all git MCP tools now consistently accept repository path This completes the repository targeting functionality by making all git tools consistent in their parameter requirements and enabling users to specify which repository to operate on for every git operation.
+
+### Fix
+
+- **config**: update Cline configuration to target correct settings file - Fix configure_cline.py to write to Cline's actual config file instead of Claude Desktop - Add comprehensive auto-approval settings for read-only MCP tools - Include tool-specific auto-approval list for safe operations - Enable global auto-approval settings for MCP servers and file operations - Resolve issue where Cline required approval despite having autoApprove configured The script now correctly targets: /Users/jcarroll/Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json Instead of Claude Desktop's config file. This ensures read-only operations like health_check, get_git_status, and generate_commit_message execute without requiring manual approval.
+
 ## v0.3.0 (2025-07-09)
 
 ### Feat
