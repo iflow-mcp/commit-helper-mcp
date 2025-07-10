@@ -67,7 +67,6 @@ version_files = [
 ]
 
 [tool.pytest]
-testpaths = ["tests"]
 python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
@@ -81,6 +80,10 @@ markers = [
     "integration: marks tests as integration tests",
     "git: marks tests that require git operations",
 ]
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib"]
+testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
