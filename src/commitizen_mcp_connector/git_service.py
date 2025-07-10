@@ -351,6 +351,10 @@ class GitService:
             
             committer_date = kwargs.get('committer_date', None)
             
+            # Debug logging
+            logger.info(f"Executing commit with args: '{commit_args}', sign_off: {sign_off}")
+            logger.info(f"Message: '{sanitized_message}'")
+            
             # The commit function returns a Command object that's already executed
             commit_command = commit(sanitized_message, commit_args, committer_date)
             
