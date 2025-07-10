@@ -1,24 +1,25 @@
-.PHONY: help install dev-install run test lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install
+.PHONY: help install dev-install run test lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install configure-cline
 
 # Default target
 help:
 	@echo "Available targets:"
-	@echo "  install      - Install dependencies"
-	@echo "  dev-install  - Install development dependencies"
-	@echo "  run          - Run the main application"
-	@echo "  test         - Run tests"
-	@echo "  lint         - Run linting checks"
-	@echo "  format       - Format code"
-	@echo "  check        - Run all checks (lint + test)"
-	@echo "  clean        - Clean build artifacts"
-	@echo "  build        - Build the package"
-	@echo "  commit       - Create a conventional commit using commitizen"
-	@echo "  bump         - Bump version using commitizen"
-	@echo "  all          - Install deps, format, lint, test, and build"
-	@echo "  mcp-dev      - Run MCP server with inspector for development"
-	@echo "  mcp-run      - Run MCP server in production mode"
-	@echo "  mcp-version  - Show MCP SDK version"
-	@echo "  mcp-install  - Install MCP server in Claude desktop app"
+	@echo "  install         - Install dependencies"
+	@echo "  dev-install     - Install development dependencies"
+	@echo "  run             - Run the main application"
+	@echo "  test            - Run tests"
+	@echo "  lint            - Run linting checks"
+	@echo "  format          - Format code"
+	@echo "  check           - Run all checks (lint + test)"
+	@echo "  clean           - Clean build artifacts"
+	@echo "  build           - Build the package"
+	@echo "  commit          - Create a conventional commit using commitizen"
+	@echo "  bump            - Bump version using commitizen"
+	@echo "  all             - Install deps, format, lint, test, and build"
+	@echo "  mcp-dev         - Run MCP server with inspector for development"
+	@echo "  mcp-run         - Run MCP server in production mode"
+	@echo "  mcp-version     - Show MCP SDK version"
+	@echo "  mcp-install     - Install MCP server in Claude desktop app"
+	@echo "  configure-cline - Configure Cline with auto-approval settings"
 
 # Install dependencies
 install:
@@ -93,3 +94,16 @@ mcp-version:
 # Install MCP server in Claude desktop app
 mcp-install:
 	uv run mcp install main.py
+
+# Configure Cline with MCP server and auto-approval settings
+configure-cline:
+	@echo "🔧 Configuring Cline with Commitizen MCP Connector..."
+	python configure_cline.py
+	@echo ""
+	@echo "✅ Configuration complete!"
+	@echo "🔄 Please restart Cline to apply the new settings."
+	@echo ""
+	@echo "📋 Next steps:"
+	@echo "  1. Restart Cline (close and reopen the panel)"
+	@echo "  2. Navigate to any git repository"
+	@echo "  3. Test with: 'Use health_check tool to verify the server'"
