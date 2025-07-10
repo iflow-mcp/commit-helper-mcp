@@ -15,7 +15,7 @@ This directory contains the comprehensive refactoring plan for transforming the 
 ## Target Architecture
 
 ```
-src/commitizen_mcp_connector/
+src/commit_helper_mcp/          # Phase 0: Renamed from commitizen_mcp_connector/
 ├── server/                     # Phase 1: MCP Server Decomposition
 │   ├── base_server.py         # FastMCP setup and common utilities
 │   ├── message_tools.py       # 4 message-related MCP tools
@@ -41,6 +41,12 @@ src/commitizen_mcp_connector/
 ```
 
 ## Implementation Phases
+
+### Phase 0: Project Rename (High Priority - Prerequisite)
+- **Goal**: Rename project from "commitizen-mcp-connector" to "commit-helper-mcp"
+- **Target**: Complete project rename with updated references
+- **Effort**: 15 minutes
+- **Files**: [task-00-project-rename.md](task-00-project-rename.md)
 
 ### Phase 1: MCP Server Decomposition (High Priority)
 - **Goal**: Break 1000+ line server into 6 focused modules (~150-200 lines each)
@@ -80,11 +86,12 @@ src/commitizen_mcp_connector/
 - **Gradual migration** with feature flags if needed
 
 ### Implementation Order
-1. **Phase 1** (Server decomposition) - Can be done incrementally, tool by tool
-2. **Phase 2** (Service refactoring) - Internal changes, no external impact
-3. **Phase 3** (Configuration) - Additive improvements
-4. **Phase 4** (Error handling) - Enhancement, not breaking changes
-5. **Phase 5** (Test reorganization) - Maintenance improvement
+1. **Phase 0** (Project rename) - Must be completed first to avoid conflicts
+2. **Phase 1** (Server decomposition) - Can be done incrementally, tool by tool
+3. **Phase 2** (Service refactoring) - Internal changes, no external impact
+4. **Phase 3** (Configuration) - Additive improvements
+5. **Phase 4** (Error handling) - Enhancement, not breaking changes
+6. **Phase 5** (Test reorganization) - Maintenance improvement
 
 ### Success Metrics
 - **File Size**: No file over 300 lines
@@ -109,14 +116,15 @@ src/commitizen_mcp_connector/
 ## Getting Started
 
 1. Review the current architecture in the memory bank files
-2. Start with Phase 1: [task-01-server-decomposition.md](task-01-server-decomposition.md)
+2. Start with Phase 0: [task-00-project-rename.md](task-00-project-rename.md)
 3. Follow the implementation order for subsequent phases
 4. Ensure all tests pass after each phase completion
 
 ## Status
 
 - **Planning**: ✅ Complete
-- **Phase 1**: ⏳ Ready for implementation
+- **Phase 0**: ⏳ Ready for implementation
+- **Phase 1**: ⏳ Waiting for Phase 0
 - **Phase 2**: ⏳ Waiting for Phase 1
 - **Phase 3**: ⏳ Waiting for Phase 2
 - **Phase 4**: ⏳ Waiting for Phase 3
