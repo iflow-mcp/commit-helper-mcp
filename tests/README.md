@@ -37,7 +37,7 @@ Unit tests focus on testing individual components in isolation. They are fast, d
 
 - **Location**: `tests/unit/`
 - **Marker**: `@pytest.mark.unit`
-- **Run Command**: `pytest -m unit`
+- **Run Command**: `make test-unit`
 
 ### Integration Tests
 
@@ -45,7 +45,7 @@ Integration tests verify that different components work together correctly. They
 
 - **Location**: `tests/integration/`
 - **Marker**: `@pytest.mark.integration`
-- **Run Command**: `pytest -m integration`
+- **Run Command**: `make test-integration`
 
 ### End-to-End Tests
 
@@ -53,43 +53,46 @@ End-to-end tests validate complete workflows from start to finish. They test the
 
 - **Location**: `tests/integration/end_to_end/`
 - **Marker**: `@pytest.mark.e2e`
-- **Run Command**: `pytest -m e2e`
+- **Run Command**: `make test-e2e`
 
 ## Running Tests
 
 ### Running All Tests
 
 ```bash
-uv run pytest
+make test
 ```
 
 ### Running Specific Test Categories
 
 ```bash
 # Run only unit tests
-uv run pytest -m unit
+make test-unit
 
 # Run only integration tests
-uv run pytest -m integration
+make test-integration
 
 # Run end-to-end tests
-uv run pytest -m e2e
+make test-e2e
 
 # Run tests for a specific component
-uv run pytest tests/unit/services/
+make test tests/unit/services/
 
 # Run with coverage
-uv run pytest --cov=src/commit_helper_mcp
+make test-coverage
 ```
 
 ### Running Tests with Specific Conditions
 
 ```bash
 # Skip slow tests
-uv run pytest -m "not slow"
+make test -m "not slow"
 
 # Run only git-related tests
-uv run pytest -m git
+make test -m git
+
+# Run specific test file with pattern
+make test tests/unit/services/test_gitpython_core.py -k security
 ```
 
 ## Test Fixtures
@@ -173,7 +176,15 @@ def test_slow_operation():
 
 ## Test Migration
 
-The test suite is currently being migrated from the old structure to the new organized structure. See `MIGRATION_STATUS.md` for the current migration status.
+The test suite migration has been completed. All tests have been successfully migrated from the old structure to the new organized structure. The migration included:
+
+1. **Directory Reorganization**: Tests are now organized into unit, integration, and end-to-end categories
+2. **Shared Fixtures**: Common test fixtures have been extracted to reduce duplication
+3. **Test Utilities**: Custom assertions and helpers have been created for consistent testing
+4. **Documentation**: Comprehensive documentation has been added for all test components
+5. **Cleanup**: Old test files have been removed and the cleanup script has been deleted
+
+For historical reference, see `MIGRATION_STATUS.md` for the detailed migration process.
 
 ## Best Practices
 
