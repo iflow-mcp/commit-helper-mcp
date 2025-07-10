@@ -1,4 +1,4 @@
-.PHONY: help install dev-install run test lint format clean build check all commit mcp-dev mcp-run mcp-version mcp-install
+.PHONY: help install dev-install run test lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install
 
 # Default target
 help:
@@ -13,6 +13,7 @@ help:
 	@echo "  clean        - Clean build artifacts"
 	@echo "  build        - Build the package"
 	@echo "  commit       - Create a conventional commit using commitizen"
+	@echo "  bump         - Bump version using commitizen"
 	@echo "  all          - Install deps, format, lint, test, and build"
 	@echo "  mcp-dev      - Run MCP server with inspector for development"
 	@echo "  mcp-run      - Run MCP server in production mode"
@@ -68,6 +69,10 @@ all: install format lint test build
 # Create a conventional commit using commitizen
 commit:
 	uv tool run --from commitizen cz commit
+
+# Bump version using commitizen
+bump:
+	uv tool run --from commitizen cz bump
 
 # Development server (if applicable)
 dev:
