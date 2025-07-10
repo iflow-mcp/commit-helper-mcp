@@ -23,24 +23,24 @@ This makes the code:
 ## Target Structure
 
 ```
-src/commitizen_mcp_connector/services/
+src/commit_helper_mcp/services/
 ├── __init__.py
-├── commitizen_core.py     # Pure Commitizen operations
-├── gitpython_core.py      # Pure GitPython operations (moved from root)
-├── commit_orchestrator.py # Git + Commitizen workflow orchestration
-├── repository_manager.py  # Multi-repository handling
-└── validation_service.py  # Message validation logic
+├── commitizen_core.py      # Pure Commitizen operations
+├── gitpython_core.py       # Pure GitPython operations (moved)
+├── commit_orchestrator.py  # Git + Commitizen workflow orchestration
+├── repository_manager.py   # Multi-repository handling
+└── validation_service.py   # Message validation logic
 ```
 
 ## Implementation Steps
 
 ### Step 1: Create Services Directory
 
-**File**: `src/commitizen_mcp_connector/services/__init__.py`
+**File**: `src/commit_helper_mcp/services/__init__.py`
 
 ```python
 """
-Service Layer for Commitizen MCP Connector
+Service Layer for Commit Helper MCP
 
 This package contains focused, single-responsibility services that handle
 different aspects of the commit workflow.
@@ -63,7 +63,7 @@ __all__ = [
 
 ### Step 2: Extract CommitzenCore Service
 
-**File**: `src/commitizen_mcp_connector/services/commitizen_core.py`
+**File**: `src/commit_helper_mcp/services/commitizen_core.py`
 
 **Responsibilities**:
 - Pure Commitizen operations (no git dependencies)
@@ -106,9 +106,9 @@ class CommitzenCore:
 
 ### Step 3: Move GitPython Service
 
-**File**: `src/commitizen_mcp_connector/services/gitpython_core.py`
+**File**: `src/commit_helper_mcp/services/gitpython_core.py`
 
-**Action**: Move `src/commitizen_mcp_connector/gitpython_service.py` to services directory
+**Action**: Move `src/commit_helper_mcp/gitpython_service.py` to services directory
 
 **Changes**:
 - Update imports in files that use GitPythonService
@@ -117,7 +117,7 @@ class CommitzenCore:
 
 ### Step 4: Create CommitOrchestrator Service
 
-**File**: `src/commitizen_mcp_connector/services/commit_orchestrator.py`
+**File**: `src/commit_helper_mcp/services/commit_orchestrator.py`
 
 **Responsibilities**:
 - Coordinate between CommitzenCore and GitPythonCore
@@ -151,7 +151,7 @@ class CommitOrchestrator:
 
 ### Step 5: Create RepositoryManager Service
 
-**File**: `src/commitizen_mcp_connector/services/repository_manager.py`
+**File**: `src/commit_helper_mcp/services/repository_manager.py`
 
 **Responsibilities**:
 - Handle multi-repository targeting
@@ -184,7 +184,7 @@ class RepositoryManager:
 
 ### Step 6: Create ValidationService
 
-**File**: `src/commitizen_mcp_connector/services/validation_service.py`
+**File**: `src/commit_helper_mcp/services/validation_service.py`
 
 **Responsibilities**:
 - Centralized validation logic
@@ -219,7 +219,7 @@ class ValidationService:
 
 ### Step 7: Update CommitzenService
 
-**File**: `src/commitizen_mcp_connector/commitizen_service.py`
+**File**: `src/commit_helper_mcp/commitizen_service.py`
 
 Transform into a facade that coordinates the new services:
 
@@ -358,8 +358,8 @@ class CommitzenService:
 - Familiarity with facade pattern
 
 ### Affected Files
-- `src/commitizen_mcp_connector/commitizen_service.py` (major refactor)
-- `src/commitizen_mcp_connector/gitpython_service.py` (move to services/)
+- `src/commit_helper_mcp/commitizen_service.py` (major refactor)
+- `src/commit_helper_mcp/gitpython_service.py` (move to services/)
 - All server modules (import updates)
 - Test files (potential import updates)
 

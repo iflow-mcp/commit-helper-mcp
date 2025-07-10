@@ -8,7 +8,7 @@
 
 ## Current Problem
 
-The `src/commitizen_mcp_connector/commitizen_server.py` file contains:
+The `src/commit_helper_mcp/commitizen_server.py` file contains:
 - 1000+ lines of code
 - 19 MCP tools mixed together
 - 3 MCP resources
@@ -24,7 +24,7 @@ This makes the code:
 ## Target Structure
 
 ```
-src/commitizen_mcp_connector/server/
+src/commit_helper_mcp/server/
 ├── __init__.py
 ├── base_server.py          # FastMCP setup and common utilities
 ├── message_tools.py        # 4 message-related MCP tools
@@ -38,7 +38,7 @@ src/commitizen_mcp_connector/server/
 
 ### Step 1: Create Base Server Module
 
-**File**: `src/commitizen_mcp_connector/server/base_server.py`
+**File**: `src/commit_helper_mcp/server/base_server.py`
 
 **Responsibilities**:
 - FastMCP server initialization
@@ -78,7 +78,7 @@ except Exception as e:
 
 ### Step 2: Extract Message Tools
 
-**File**: `src/commitizen_mcp_connector/server/message_tools.py`
+**File**: `src/commit_helper_mcp/server/message_tools.py`
 
 **Tools to Extract** (4 tools):
 - `generate_commit_message`
@@ -92,7 +92,7 @@ except Exception as e:
 
 ### Step 3: Extract Git Tools
 
-**File**: `src/commitizen_mcp_connector/server/git_tools.py`
+**File**: `src/commit_helper_mcp/server/git_tools.py`
 
 **Tools to Extract** (7 tools):
 - `get_git_status`
@@ -105,7 +105,7 @@ except Exception as e:
 
 ### Step 4: Extract Workflow Tools
 
-**File**: `src/commitizen_mcp_connector/server/workflow_tools.py`
+**File**: `src/commit_helper_mcp/server/workflow_tools.py`
 
 **Tools to Extract** (3 tools):
 - `commit_workflow_step`
@@ -115,7 +115,7 @@ except Exception as e:
 
 ### Step 5: Extract Enhanced Tools
 
-**File**: `src/commitizen_mcp_connector/server/enhanced_tools.py`
+**File**: `src/commit_helper_mcp/server/enhanced_tools.py`
 
 **Tools to Extract** (5 tools):
 - `analyze_repository_health`
@@ -126,7 +126,7 @@ except Exception as e:
 
 ### Step 6: Extract Resources
 
-**File**: `src/commitizen_mcp_connector/server/resources.py`
+**File**: `src/commit_helper_mcp/server/resources.py`
 
 **Resources to Extract** (3 resources):
 - `commitizen://config`
@@ -135,7 +135,7 @@ except Exception as e:
 
 ### Step 7: Update Main Server File
 
-**File**: `src/commitizen_mcp_connector/commitizen_server.py`
+**File**: `src/commit_helper_mcp/commitizen_server.py`
 
 Transform into a simple aggregator:
 ```python
@@ -265,7 +265,7 @@ if __name__ == "__main__":
 - Familiarity with Python module structure
 
 ### Affected Files
-- `src/commitizen_mcp_connector/commitizen_server.py` (major changes)
+- `src/commit_helper_mcp/commitizen_server.py` (major changes)
 - `main.py` (potential minor changes)
 - All test files (potential import updates)
 

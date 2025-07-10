@@ -24,22 +24,22 @@ This makes the code:
 ## Target Structure
 
 ```
-src/commitizen_mcp_connector/config/
+src/commit_helper_mcp/config/
 ├── __init__.py
-├── settings.py           # Application-wide settings
-├── repository_config.py  # Repository-specific configuration
-└── plugin_config.py      # Plugin configuration management
+├── settings.py            # Application settings
+├── repository_config.py   # Repository-specific config
+└── plugin_config.py       # Plugin configuration management
 ```
 
 ## Implementation Steps
 
 ### Step 1: Create Configuration Package
 
-**File**: `src/commitizen_mcp_connector/config/__init__.py`
+**File**: `src/commit_helper_mcp/config/__init__.py`
 
 ```python
 """
-Configuration Management for Commitizen MCP Connector
+Configuration Management for Commit Helper MCP
 
 This package provides centralized configuration handling with validation,
 type safety, and environment-specific overrides.
@@ -59,7 +59,7 @@ __all__ = [
 
 ### Step 2: Create Application Settings
 
-**File**: `src/commitizen_mcp_connector/config/settings.py`
+**File**: `src/commit_helper_mcp/config/settings.py`
 
 **Responsibilities**:
 - Application-wide configuration
@@ -102,7 +102,7 @@ class Settings:
     plugin_timeout: int = field(default=10)
     
     # MCP Server Settings
-    server_name: str = field(default="Commitizen MCP Connector")
+    server_name: str = field(default="Commit Helper MCP")
     log_level: str = field(default="INFO")
     
     # Performance Settings
@@ -184,7 +184,7 @@ def reload_settings() -> Settings:
 
 ### Step 3: Create Repository Configuration
 
-**File**: `src/commitizen_mcp_connector/config/repository_config.py`
+**File**: `src/commit_helper_mcp/config/repository_config.py`
 
 **Responsibilities**:
 - Repository-specific configuration detection
@@ -371,7 +371,7 @@ def load_repository_config(repo_path: str) -> RepositoryConfig:
 
 ### Step 4: Create Plugin Configuration
 
-**File**: `src/commitizen_mcp_connector/config/plugin_config.py`
+**File**: `src/commit_helper_mcp/config/plugin_config.py`
 
 **Responsibilities**:
 - Plugin discovery and validation

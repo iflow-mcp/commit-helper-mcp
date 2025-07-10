@@ -39,7 +39,7 @@ tests/
 ├── test_signoff_enforcement.py
 ├── test_signoff_integration.py
 ├── verify_commitizen_git_apis.py
-└── commitizen_mcp_connector/
+└── commit_helper_mcp/
     ├── test_commitizen_server.py
     ├── test_commitizen_service.py
     └── test_plugin_adapters.py
@@ -124,7 +124,7 @@ tests/
 Global Test Configuration
 
 Provides shared fixtures, configuration, and utilities for all tests
-in the Commitizen MCP Connector test suite.
+in the Commit Helper MCP test suite.
 """
 
 import pytest
@@ -212,7 +212,7 @@ def pytest_collection_modifyitems(config, items):
 """
 Shared Test Fixtures
 
-This package contains reusable fixtures for testing the Commitizen MCP Connector.
+This package contains reusable fixtures for testing the Commit Helper MCP.
 """
 
 from .git_repositories import *
@@ -369,7 +369,7 @@ Tests the core Commitizen functionality in isolation.
 
 import pytest
 from unittest.mock import Mock, patch
-from src.commitizen_mcp_connector.services.commitizen_core import CommitzenCore
+from src.commit_helper_mcp.services.commitizen_core import CommitzenCore
 
 
 class TestCommitzenCore:
@@ -430,7 +430,7 @@ Tests the complete commit workflow integration between services.
 """
 
 import pytest
-from src.commitizen_mcp_connector.services.commit_orchestrator import CommitOrchestrator
+from src.commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
 
 
 class TestCommitWorkflows:
@@ -576,7 +576,7 @@ pytest -m git
 pytest tests/unit/services/
 
 # Run with coverage
-pytest --cov=src/commitizen_mcp_connector
+pytest --cov=src/commit_helper_mcp
 ```
 
 ## Validation Criteria

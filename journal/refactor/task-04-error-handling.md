@@ -24,29 +24,29 @@ This makes the code:
 ## Target Structure
 
 ```
-src/commitizen_mcp_connector/errors/
+src/commit_helper_mcp/errors/
 ├── __init__.py
-├── exceptions.py         # Custom exception hierarchy
-├── handlers.py          # Error handling decorators/utilities
-└── responses.py         # Standardized error response formats
+├── exceptions.py          # Custom exception hierarchy
+├── handlers.py            # Error handling decorators/utilities
+└── responses.py           # Standardized error response formats
 ```
 
 ## Implementation Steps
 
 ### Step 1: Create Error Handling Package
 
-**File**: `src/commitizen_mcp_connector/errors/__init__.py`
+**File**: `src/commit_helper_mcp/errors/__init__.py`
 
 ```python
 """
-Error Handling for Commitizen MCP Connector
+Error Handling for Commit Helper MCP
 
 This package provides standardized error handling with custom exceptions,
 consistent response formats, and comprehensive error recovery mechanisms.
 """
 
 from .exceptions import (
-    CommitzenMCPError,
+    CommitHelperMCPError,
     GitOperationError,
     ValidationError,
     ConfigurationError,
@@ -73,7 +73,7 @@ from .responses import (
 
 __all__ = [
     # Exceptions
-    'CommitzenMCPError',
+    'CommitHelperMCPError',
     'GitOperationError',
     'ValidationError',
     'ConfigurationError',
@@ -99,7 +99,7 @@ __all__ = [
 
 ### Step 2: Create Custom Exception Hierarchy
 
-**File**: `src/commitizen_mcp_connector/errors/exceptions.py`
+**File**: `src/commit_helper_mcp/errors/exceptions.py`
 
 **Responsibilities**:
 - Define custom exception hierarchy
@@ -131,8 +131,8 @@ class ErrorContext:
     user_message: Optional[str] = None
 
 
-class CommitzenMCPError(Exception):
-    """Base exception for all Commitizen MCP Connector errors."""
+class CommitHelperMCPError(Exception):
+    """Base exception for all Commit Helper MCP errors."""
     
     def __init__(
         self, 
@@ -173,7 +173,7 @@ class CommitzenMCPError(Exception):
         return self.context.recovery_actions
 
 
-class GitOperationError(CommitzenMCPError):
+class GitOperationError(CommitHelperMCPError):
     """Errors related to git operations."""
     
     def __init__(
@@ -199,7 +199,7 @@ class GitOperationError(CommitzenMCPError):
         super().__init__(message, context, cause)
 
 
-class ValidationError(CommitzenMCPError):
+class ValidationError(CommitHelperMCPError):
     """Errors related to validation (commit messages, inputs, etc.)."""
     
     def __init__(
@@ -227,7 +227,7 @@ class ValidationError(CommitzenMCPError):
         super().__init__(message, context, cause)
 
 
-class ConfigurationError(CommitzenMCPError):
+class ConfigurationError(CommitHelperMCPError):
     """Errors related to configuration loading and validation."""
     
     def __init__(
@@ -253,7 +253,7 @@ class ConfigurationError(CommitzenMCPError):
         super().__init__(message, context, cause)
 
 
-class RepositoryError(CommitzenMCPError):
+class RepositoryError(CommitHelperMCPError):
     """Errors related to repository access and validation."""
     
     def __init__(
@@ -277,7 +277,7 @@ class RepositoryError(CommitzenMCPError):
         super().__init__(message, context, cause)
 
 
-class PluginError(CommitzenMCPError):
+class PluginError(CommitHelperMCPError):
     """Errors related to Commitizen plugin operations."""
     
     def __init__(
@@ -301,7 +301,7 @@ class PluginError(CommitzenMCPError):
         super().__init__(message, context, cause)
 
 
-class ServiceError(CommitzenMCPError):
+class ServiceError(CommitHelperMCPError):
     """Errors related to service initialization and operation."""
     
     def __init__(
@@ -360,7 +360,7 @@ def create_config_error(
 
 ### Step 3: Create Error Handlers
 
-**File**: `src/commitizen_mcp_connector/errors/handlers.py`
+**File**: `src/commit_helper_mcp/errors/handlers.py`
 
 **Responsibilities**:
 - Provide error handling decorators
@@ -380,7 +380,7 @@ import logging
 import functools
 from typing import Dict, Any, Callable, Optional, Type
 from .exceptions import (
-    CommitzenMCPError, 
+    CommitHelperMCPError, 
     GitOperationError, 
     ValidationError,
     ConfigurationError,
@@ -411,7 +411,7 @@ def handle_errors(
         def wrapper(*args, **kwargs) -> Dict[str, Any]:
             try:
                 return func(*args, **kwargs)
-            except CommitzenMCPError as e:
+            except CommitHelperMCPError as e:
                 if log_errors:
                     log_error_context(e, func.__name__)
                 
@@ -422,7 +422,7 @@ def handle_errors(
                 
                 return response
             except Exception as e:
-                # Convert unexpected exceptions to CommitzenMCPError
+                # Convert unexpected exceptions to CommitHelperMCPError
                 mcp_error = ServiceError(
                     f"Unexpected error in {func.__name__}: {str(e)}",
                     service_name=func.__module__,
@@ -506,7 +506,7 @@ def handle_configuration_errors(func: Callable) -> Callable:
     return wrapper
 
 
-def log_error_context(error: CommitzenMCPError, function_name: str):
+def log_error_context(error: CommitHelperMCPError, function_name: str):
     """Log error with full context information."""
     logger.error(
         f"Error in {function_name}: {error}",
@@ -522,7 +522,7 @@ def log_error_context(error: CommitzenMCPError, function_name: str):
 
 
 def create_error_recovery_response(
-    error: CommitzenMCPError,
+    error: CommitHelperMCPError,
     additional_context: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
     """Create error response with recovery information."""
@@ -563,7 +563,7 @@ class ErrorHandler:
         if exc_type is None:
             return False
         
-        if issubclass(exc_type, CommitzenMCPError):
+        if issubclass(exc_type, CommitHelperMCPError):
             if self.log_errors:
                 log_error_context(exc_val, self.operation)
             return not self.reraise
@@ -586,7 +586,7 @@ class ErrorHandler:
 
 ### Step 4: Create Response Formatters
 
-**File**: `src/commitizen_mcp_connector/errors/responses.py`
+**File**: `src/commit_helper_mcp/errors/responses.py`
 
 **Responsibilities**:
 - Standardize error response formats
@@ -604,7 +604,7 @@ with consistent structure and helpful information.
 
 from typing import Dict, Any, Optional, List
 from dataclasses import dataclass, field
-from .exceptions import CommitzenMCPError
+from .exceptions import CommitHelperMCPError
 
 
 @dataclass
@@ -645,7 +645,7 @@ class ErrorResponse:
 
 
 def create_error_response(
-    error: CommitzenMCPError,
+    error: CommitHelperMCPError,
     include_context: bool = True,
     include_suggestions: bool = True
 ) -> Dict[str, Any]:
