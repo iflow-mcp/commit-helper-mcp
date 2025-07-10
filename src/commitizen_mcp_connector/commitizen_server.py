@@ -1113,6 +1113,7 @@ def commit_workflow_step(
             commit_result = execute_git_commit(
                 message=workflow_data["generated_message"],
                 repo_path=repo_path,
+                sign_off=workflow_data.get("sign_off", True),  # Default to True for signoff
                 force_execute=True
             )
             
