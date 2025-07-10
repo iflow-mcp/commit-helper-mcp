@@ -15,7 +15,7 @@ class TestGitPythonAvailability:
     
     def test_gitpython_import_detection(self):
         """Test detection of GitPython availability."""
-        from commitizen_mcp_connector.gitpython_service import GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GITPYTHON_AVAILABLE
         
         # GitPython should be available in our environment
         assert GITPYTHON_AVAILABLE is True
@@ -28,7 +28,7 @@ class TestGitPythonAvailability:
     
     def test_gitpython_service_initialization(self):
         """Test GitPython service initializes correctly."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -44,8 +44,8 @@ class TestGitPythonAvailability:
     
     def test_gitpython_not_available_handling(self):
         """Test handling when GitPython is not available."""
-        with patch('commitizen_mcp_connector.gitpython_service.GITPYTHON_AVAILABLE', False):
-            from commitizen_mcp_connector.gitpython_service import GitPythonService
+        with patch('commit_helper_mcp.gitpython_service.GITPYTHON_AVAILABLE', False):
+            from commit_helper_mcp.gitpython_service import GitPythonService
             
             with pytest.raises(ImportError, match="GitPython is not available"):
                 GitPythonService()
@@ -56,7 +56,7 @@ class TestGitPythonServiceFeatures:
     @pytest.fixture
     def mock_gitpython_repo(self):
         """Mock GitPython repository with realistic data."""
-        with patch('commitizen_mcp_connector.gitpython_service.Repo') as mock_repo_class:
+        with patch('commit_helper_mcp.gitpython_service.Repo') as mock_repo_class:
             mock_repo = MagicMock()
             mock_repo_class.return_value = mock_repo
             
@@ -96,7 +96,7 @@ class TestGitPythonServiceFeatures:
     
     def test_enhanced_repository_status(self, mock_gitpython_repo):
         """Test enhanced repository status with GitPython."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -118,7 +118,7 @@ class TestGitPythonServiceFeatures:
     
     def test_detailed_commit_preview(self, mock_gitpython_repo):
         """Test detailed commit preview with diff analysis."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -154,7 +154,7 @@ class TestGitPythonServiceFeatures:
     
     def test_commit_execution_with_force_flag(self, mock_gitpython_repo):
         """Test commit execution requires force flag."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -203,7 +203,7 @@ class TestEnhancedMCPTools:
     
     def test_get_git_implementation_info(self):
         """Test git implementation info tool."""
-        from commitizen_mcp_connector.commitizen_server import get_git_implementation_info
+        from commit_helper_mcp.commitizen_server import get_git_implementation_info
         
         try:
             result = get_git_implementation_info()
@@ -220,7 +220,7 @@ class TestEnhancedMCPTools:
     
     def test_enhanced_git_status_tool(self):
         """Test enhanced git status tool."""
-        from commitizen_mcp_connector.commitizen_server import get_enhanced_git_status
+        from commit_helper_mcp.commitizen_server import get_enhanced_git_status
         
         # Test with current directory
         try:
@@ -235,7 +235,7 @@ class TestEnhancedMCPTools:
     
     def test_repository_health_analysis(self):
         """Test repository health analysis tool."""
-        from commitizen_mcp_connector.commitizen_server import analyze_repository_health
+        from commit_helper_mcp.commitizen_server import analyze_repository_health
         
         # Test with current directory
         try:
@@ -256,7 +256,7 @@ class TestBackwardCompatibility:
     
     def test_existing_tools_unchanged(self):
         """Test that existing MCP tools continue to work."""
-        from commitizen_mcp_connector.commitizen_server import (
+        from commit_helper_mcp.commitizen_server import (
             generate_commit_message,
             validate_commit_message,
             get_commit_types
@@ -281,7 +281,7 @@ class TestBackwardCompatibility:
     
     def test_enhanced_tools_graceful_fallback(self):
         """Test enhanced tools fall back gracefully."""
-        from commitizen_mcp_connector.commitizen_server import smart_commit_suggestion
+        from commit_helper_mcp.commitizen_server import smart_commit_suggestion
         
         # Test with non-git directory
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -297,7 +297,7 @@ class TestPerformanceAndSecurity:
     
     def test_commit_message_sanitization(self):
         """Test commit message sanitization."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -323,7 +323,7 @@ class TestPerformanceAndSecurity:
     
     def test_file_path_validation(self):
         """Test file path validation."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -347,7 +347,7 @@ class TestPerformanceAndSecurity:
         import time
         
         try:
-            from commitizen_mcp_connector.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+            from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
             
             if not GITPYTHON_AVAILABLE:
                 pytest.skip("GitPython not available")
@@ -371,7 +371,7 @@ class TestErrorHandling:
     
     def test_invalid_repository_handling(self):
         """Test handling of invalid repositories."""
-        from commitizen_mcp_connector.gitpython_service import GitPythonService, NotAGitProjectError, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.gitpython_service import GitPythonService, NotAGitProjectError, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -383,7 +383,7 @@ class TestErrorHandling:
     
     def test_enhanced_tool_error_handling(self):
         """Test error handling in enhanced tools."""
-        from commitizen_mcp_connector.commitizen_server import analyze_repository_health
+        from commit_helper_mcp.commitizen_server import analyze_repository_health
         
         # Test with invalid path
         result = analyze_repository_health("/nonexistent/path")
@@ -394,7 +394,7 @@ class TestErrorHandling:
     
     def test_mcp_tool_error_responses(self):
         """Test that MCP tools return proper error responses."""
-        from commitizen_mcp_connector.commitizen_server import get_detailed_diff_analysis
+        from commit_helper_mcp.commitizen_server import get_detailed_diff_analysis
         
         # Test with non-existent repository
         result = get_detailed_diff_analysis("/nonexistent/path")
@@ -408,7 +408,7 @@ class TestIntegrationScenarios:
     
     def test_complete_commit_workflow(self):
         """Test complete commit workflow."""
-        from commitizen_mcp_connector.commitizen_server import (
+        from commit_helper_mcp.commitizen_server import (
             generate_commit_message,
             get_git_status,
             preview_git_commit
@@ -438,7 +438,7 @@ class TestIntegrationScenarios:
     
     def test_enhanced_workflow_integration(self):
         """Test enhanced workflow with GitPython features."""
-        from commitizen_mcp_connector.commitizen_server import (
+        from commit_helper_mcp.commitizen_server import (
             generate_commit_message,
             smart_commit_suggestion
         )

@@ -1,4 +1,4 @@
-# Commitizen MCP Connector
+# Commit Helper MCP
 
 A Model Context Protocol (MCP) server that provides Commitizen functionality through MCP tools and resources, enabling AI assistants to generate, validate, and work with conventional commit messages.
 
@@ -14,7 +14,7 @@ A Model Context Protocol (MCP) server that provides Commitizen functionality thr
 - **Health Monitoring**: Built-in health checks and configuration refresh
 
 ### 🚀 Enhanced Git Integration with GitPython
-The Commitizen MCP Connector now supports GitPython for enhanced git operations:
+Commit Helper MCP now supports GitPython for enhanced git operations:
 
 - **Repository Health Analysis**: Comprehensive repository metrics and scoring
 - **Smart Commit Suggestions**: AI-powered commit message suggestions based on file patterns
@@ -61,7 +61,7 @@ See [GitPython Integration Guide](docs/GITPYTHON_INTEGRATION.md) for complete do
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd commitizen-mcp-connector
+cd commit-helper-mcp
 ```
 
 2. Install dependencies:
@@ -107,10 +107,10 @@ Add to your Claude Desktop configuration file (`~/Library/Application Support/Cl
 ```json
 {
   "mcpServers": {
-    "commitizen-mcp-connector": {
+    "commit-helper-mcp": {
       "command": "uv",
-      "args": ["run", "python", "/path/to/commitizen-mcp-connector/main.py"],
-      "cwd": "/path/to/commitizen-mcp-connector"
+      "args": ["run", "python", "/path/to/commit-helper-mcp/main.py"],
+      "cwd": "/path/to/commit-helper-mcp"
     }
   }
 }
@@ -273,7 +273,7 @@ The server works with any Commitizen plugin, including:
 uv run pytest
 
 # Run with coverage
-uv run pytest --cov=src/commitizen_mcp_connector
+uv run pytest --cov=src/commit_helper_mcp
 
 # Run specific test file
 uv run pytest tests/test_integration.py

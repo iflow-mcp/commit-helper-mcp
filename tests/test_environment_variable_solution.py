@@ -16,7 +16,7 @@ import sys
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from commitizen_mcp_connector.commitizen_service import CommitzenService
+from commit_helper_mcp.commitizen_service import CommitzenService
 
 
 class TestEnvironmentVariableSolution:

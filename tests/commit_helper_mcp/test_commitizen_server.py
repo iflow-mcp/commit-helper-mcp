@@ -10,7 +10,7 @@ from unittest.mock import patch, MagicMock
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from commitizen_mcp_connector.commitizen_server import (
+from commit_helper_mcp.commitizen_server import (
     generate_commit_message,
     create_commit_message,
     validate_commit_message,
@@ -143,7 +143,7 @@ class TestCommitzenServer:
         assert "Example Commit Message" in result
         assert "plugin" in result
 
-    @patch('commitizen_mcp_connector.commitizen_server.service')
+    @patch('commit_helper_mcp.commitizen_server.service')
     def test_generate_commit_message_error_handling(self, mock_service):
         """Test error handling in generate_commit_message."""
         mock_service.generate_message.side_effect = Exception("Test error")
@@ -157,7 +157,7 @@ class TestCommitzenServer:
         assert result["message"] is None
         assert result["is_valid"] is False
 
-    @patch('commitizen_mcp_connector.commitizen_server.service')
+    @patch('commit_helper_mcp.commitizen_server.service')
     def test_validate_commit_message_error_handling(self, mock_service):
         """Test error handling in validate_commit_message."""
         mock_service.validate_message.side_effect = Exception("Test error")
@@ -168,7 +168,7 @@ class TestCommitzenServer:
         assert result["is_valid"] is False
         assert result["message"] == "test message"
 
-    @patch('commitizen_mcp_connector.commitizen_server.service')
+    @patch('commit_helper_mcp.commitizen_server.service')
     def test_get_commit_types_error_handling(self, mock_service):
         """Test error handling in get_commit_types."""
         mock_service.get_commit_types.side_effect = Exception("Test error")
@@ -179,7 +179,7 @@ class TestCommitzenServer:
         assert result["commit_types"] == []
         assert result["count"] == 0
 
-    @patch('commitizen_mcp_connector.commitizen_server.service')
+    @patch('commit_helper_mcp.commitizen_server.service')
     def test_health_check_error_handling(self, mock_service):
         """Test error handling in health_check."""
         mock_service.get_info.side_effect = Exception("Test error")

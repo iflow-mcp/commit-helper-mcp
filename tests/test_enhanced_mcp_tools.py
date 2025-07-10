@@ -12,7 +12,7 @@ import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 
-from src.commitizen_mcp_connector.commitizen_server import (
+from src.commit_helper_mcp.commitizen_server import (
     analyze_repository_health,
     get_detailed_diff_analysis,
     get_branch_analysis,

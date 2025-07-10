@@ -16,7 +16,7 @@ from pathlib import Path
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
-from commitizen_mcp_connector.commitizen_server import execute_git_commit
+from commit_helper_mcp.commitizen_server import execute_git_commit
 
 
 @pytest.fixture

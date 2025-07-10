@@ -12,7 +12,7 @@ from pathlib import Path
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from commitizen_mcp_connector.commitizen_server import (
+from commit_helper_mcp.commitizen_server import (
     generate_commit_message,
     validate_commit_message,
     get_commit_types,

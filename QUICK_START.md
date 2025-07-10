@@ -1,4 +1,4 @@
-# Quick Start: Commitizen MCP Connector with Cline
+# Quick Start: Commit Helper MCP with Cline
 
 ## 🚀 One-Minute Setup
 
@@ -7,10 +7,10 @@ In VSCode, press `Cmd/Ctrl + Shift + P` → "Cline: Open Settings" → Add MCP S
 
 ```json
 {
-  "name": "commitizen-mcp-connector",
+  "name": "commit-helper-mcp",
   "command": "uv",
   "args": ["run", "python", "main.py"],
-  "cwd": "/Users/jcarroll/Projects/commitizen_mcp_connector"
+  "cwd": "/Users/jcarroll/Projects/commit-helper-mcp"
 }
 ```
 

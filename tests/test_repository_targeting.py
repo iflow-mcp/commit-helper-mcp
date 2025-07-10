@@ -17,8 +17,8 @@ import sys
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from commitizen_mcp_connector.gitpython_service import GitPythonService as GitService
-from commitizen_mcp_connector.commitizen_service import CommitzenService
+from commit_helper_mcp.gitpython_service import GitPythonService as GitService
+from commit_helper_mcp.commitizen_service import CommitzenService
 
 
 class TestRepositoryTargeting:
@@ -108,7 +108,7 @@ class TestRepositoryTargeting:
         os.chdir(self.source_dir)
         
         # Patch GitPythonService to accept repo_path parameter
-        with patch('commitizen_mcp_connector.commitizen_service.GitPythonService') as mock_git_service:
+        with patch('commit_helper_mcp.commitizen_service.GitPythonService') as mock_git_service:
             mock_instance = Mock()
             mock_instance.get_repository_status.return_value = {
                 "repository_path": str(self.target_repo),

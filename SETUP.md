@@ -1,6 +1,6 @@
-# Commitizen MCP Connector Setup Guide
+# Commit Helper MCP Setup Guide
 
-This guide shows how to set up the Commitizen MCP Connector with Cline for automated commit message generation and git operations.
+This guide shows how to set up Commit Helper MCP with Cline for automated commit message generation and git operations.
 
 ## Quick Setup (Recommended)
 
@@ -9,7 +9,7 @@ This guide shows how to set up the Commitizen MCP Connector with Cline for autom
 Run the global configuration script for one-time setup across ALL projects:
 
 ```bash
-cd /Users/jcarroll/Projects/commitizen_mcp_connector
+cd /Users/jcarroll/Projects/commit-helper-mcp
 python configure_cline.py
 ```
 
@@ -28,7 +28,7 @@ If you prefer manual configuration or the script doesn't work:
 
 1. **Test the Server**:
    ```bash
-   cd /Users/jcarroll/Projects/commitizen_mcp_connector
+   cd /Users/jcarroll/Projects/commit-helper-mcp
    uv run python main.py
    ```
 
@@ -37,10 +37,10 @@ If you prefer manual configuration or the script doesn't work:
    - In MCP Servers section, add:
    ```json
    {
-     "name": "commitizen-mcp-connector",
+     "name": "commit-helper-mcp",
      "command": "uv",
      "args": ["run", "python", "main.py"],
-     "cwd": "/Users/jcarroll/Projects/commitizen_mcp_connector"
+     "cwd": "/Users/jcarroll/Projects/commit-helper-mcp"
    }
    ```
 
@@ -146,7 +146,7 @@ The connector includes comprehensive safety mechanisms:
 ### Server Won't Connect
 ```bash
 # Check server starts correctly
-cd /Users/jcarroll/Projects/commitizen_mcp_connector
+cd /Users/jcarroll/Projects/commit-helper-mcp
 uv run python main.py
 
 # Re-run configuration (automated setup)
@@ -207,7 +207,7 @@ open ~/Documents/Cline/Rules/commitizen-workflow.md
 
 ### Re-run Global Setup
 ```bash
-cd /Users/jcarroll/Projects/commitizen_mcp_connector
+cd /Users/jcarroll/Projects/commit-helper-mcp
 python configure_cline.py
 ```
 

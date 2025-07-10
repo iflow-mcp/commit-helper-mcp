@@ -13,7 +13,7 @@ from pathlib import Path
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
-from commitizen_mcp_connector.commitizen_server import (
+from commit_helper_mcp.commitizen_server import (
     get_git_status,
     preview_git_commit,
     execute_git_commit,

@@ -17,15 +17,15 @@ from unittest.mock import patch, MagicMock
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
-from commitizen_mcp_connector.commitizen_server import (
+from commit_helper_mcp.commitizen_server import (
     preview_git_commit,
     execute_git_commit,
     generate_and_commit,
     stage_files_and_commit,
     commit_workflow_step
 )
-from commitizen_mcp_connector.commitizen_service import CommitzenService
-from commitizen_mcp_connector.gitpython_service import GitPythonService as GitService
+from commit_helper_mcp.commitizen_service import CommitzenService
+from commit_helper_mcp.gitpython_service import GitPythonService as GitService
 
 
 class TestSignoffDefaults:
@@ -95,7 +95,7 @@ class TestServiceLayerSignoffDefaults:
 class TestSignoffParameterPassing:
     """Test that signoff parameters are properly passed through all layers"""
     
-    @patch('commitizen_mcp_connector.commitizen_server.CommitzenService')
+    @patch('commit_helper_mcp.commitizen_server.CommitzenService')
     def test_execute_git_commit_passes_signoff_to_service(self, mock_service_class):
         """Test that execute_git_commit passes sign_off parameter to service"""
         # Setup mock
@@ -122,7 +122,7 @@ class TestSignoffParameterPassing:
         assert 'sign_off' in call_args.kwargs
         assert call_args.kwargs['sign_off'] is True
     
-    @patch('commitizen_mcp_connector.commitizen_server.CommitzenService')
+    @patch('commit_helper_mcp.commitizen_server.CommitzenService')
     def test_preview_git_commit_passes_signoff_to_service(self, mock_service_class):
         """Test that preview_git_commit passes sign_off parameter to service"""
         # Setup mock
@@ -147,8 +147,8 @@ class TestSignoffParameterPassing:
         assert 'sign_off' in call_args.kwargs
         assert call_args.kwargs['sign_off'] is True
     
-    @patch('commitizen_mcp_connector.commitizen_server.execute_git_commit')
-    @patch('commitizen_mcp_connector.commitizen_server.generate_commit_message')
+    @patch('commit_helper_mcp.commitizen_server.execute_git_commit')
+    @patch('commit_helper_mcp.commitizen_server.generate_commit_message')
     def test_generate_and_commit_passes_signoff_to_execute(self, mock_generate, mock_execute):
         """Test that generate_and_commit passes sign_off parameter to execute_git_commit"""
         # Setup mocks
@@ -177,7 +177,7 @@ class TestSignoffParameterPassing:
         assert 'sign_off' in call_args.kwargs
         assert call_args.kwargs['sign_off'] is True
     
-    @patch('commitizen_mcp_connector.commitizen_server.CommitzenService')
+    @patch('commit_helper_mcp.commitizen_server.CommitzenService')
     def test_stage_files_and_commit_passes_signoff_to_service(self, mock_service_class):
         """Test that stage_files_and_commit passes sign_off parameter to service"""
         # Setup mock
@@ -256,7 +256,7 @@ class TestSignoffArgumentConstruction:
 class TestWorkflowSignoffHandling:
     """Test that workflow tools properly handle signoff parameters"""
     
-    @patch('commitizen_mcp_connector.commitizen_server.execute_git_commit')
+    @patch('commit_helper_mcp.commitizen_server.execute_git_commit')
     def test_commit_workflow_step_execute_uses_default_signoff(self, mock_execute):
         """Test that commit_workflow_step uses default signoff=True when not specified"""
         # Setup mock
@@ -281,7 +281,7 @@ class TestWorkflowSignoffHandling:
         assert 'sign_off' in call_args.kwargs
         assert call_args.kwargs['sign_off'] is True
     
-    @patch('commitizen_mcp_connector.commitizen_server.execute_git_commit')
+    @patch('commit_helper_mcp.commitizen_server.execute_git_commit')
     def test_commit_workflow_step_execute_respects_explicit_signoff(self, mock_execute):
         """Test that commit_workflow_step respects explicit sign_off in workflow_data"""
         # Setup mock

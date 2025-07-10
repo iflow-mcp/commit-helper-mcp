@@ -330,7 +330,7 @@ def test_server():
         # Test server using uv run to ensure proper environment
         import subprocess
         result = subprocess.run(
-            ["uv", "run", "python", "-c", "from src.commitizen_mcp_connector.commitizen_server import health_check; print(health_check())"],
+            ["uv", "run", "python", "-c", "from src.commit_helper_mcp.commitizen_server import health_check; print(health_check())"],
             capture_output=True,
             text=True,
             timeout=30

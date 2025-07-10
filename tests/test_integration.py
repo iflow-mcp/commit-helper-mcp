@@ -21,7 +21,7 @@ import pytest
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from commitizen_mcp_connector.commitizen_server import (
+from commit_helper_mcp.commitizen_server import (
     generate_commit_message,
     create_commit_message,
     validate_commit_message,
@@ -41,7 +41,7 @@ class TestMCPServerIntegration:
     def test_server_startup_without_errors(self):
         """Test that the server starts without errors."""
         # Test that we can import the server module without errors
-        from commitizen_mcp_connector.commitizen_server import mcp
+        from commit_helper_mcp.commitizen_server import mcp
         
         assert mcp is not None
         assert hasattr(mcp, 'run')

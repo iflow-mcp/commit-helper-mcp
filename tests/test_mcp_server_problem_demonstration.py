@@ -18,8 +18,8 @@ import sys
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from commitizen_mcp_connector.commitizen_service import CommitzenService
-from commitizen_mcp_connector.gitpython_service import GitPythonService as GitService
+from commit_helper_mcp.commitizen_service import CommitzenService
+from commit_helper_mcp.gitpython_service import GitPythonService as GitService
 
 
 class TestMCPServerProblemDemonstration:
@@ -30,7 +30,7 @@ class TestMCPServerProblemDemonstration:
         self.temp_dir = tempfile.mkdtemp()
         
         # Simulate the actual MCP server source directory
-        self.mcp_source_dir = Path(self.temp_dir) / "commitizen_mcp_connector"
+        self.mcp_source_dir = Path(self.temp_dir) / "commit_helper_mcp"
         self.mcp_source_dir.mkdir(parents=True)
         
         # Create a fake git repo in the source directory (this is the problem!)
