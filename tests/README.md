@@ -1,97 +1,171 @@
-# Testing Guide for Commit Helper MCP
+# Commit Helper MCP Test Suite
 
-This directory contains the test suite for the Commit Helper MCP project. The tests are organized into different categories and use pytest as the testing framework.
+This directory contains the test suite for the Commit Helper MCP project. The tests are organized into a modular structure to improve maintainability, readability, and execution efficiency.
 
 ## Test Structure
 
-- `tests/unit/`: Unit tests for individual components
-  - `tests/unit/services/`: Tests for service layer components
-  - `tests/unit/config/`: Tests for configuration components
-  - `tests/unit/server/`: Tests for MCP server components
-- `tests/integration/`: Integration tests for component interactions
-  - `tests/integration/git_operations/`: Tests for git operations
-  - `tests/integration/mcp_protocol/`: Tests for MCP protocol integration
-- `tests/fixtures/`: Shared test fixtures and test data
-- `tests/utils/`: Test utilities and helper functions
+```
+tests/
+├── conftest.py                    # Shared fixtures and configuration
+├── unit/                          # Unit tests (isolated components)
+│   ├── services/                  # Service layer tests
+│   ├── server/                    # Server module tests
+│   ├── config/                    # Configuration tests
+│   └── errors/                    # Error handling tests (future)
+├── integration/                   # Integration tests (component interactions)
+│   ├── git_operations/            # Git operation integration tests
+│   ├── mcp_protocol/              # MCP protocol integration tests
+│   └── end_to_end/                # End-to-end workflow tests
+├── fixtures/                      # Shared test fixtures
+│   ├── git_repositories.py        # Git repository fixtures
+│   ├── commitizen_configs.py      # Commitizen configuration fixtures
+│   ├── mock_services.py           # Service mocks
+│   └── test_data.py               # Test data
+└── utils/                         # Test utilities
+    ├── assertions.py              # Custom assertions
+    ├── helpers.py                 # Test helpers
+    └── mocks.py                   # Mock utilities
+```
+
+## Test Categories
+
+### Unit Tests
+
+Unit tests focus on testing individual components in isolation. They are fast, focused, and use mocks to isolate the component under test from its dependencies.
+
+- **Services Tests**: Test the service layer components (CommitzenCore, GitPythonCore, etc.)
+- **Server Tests**: Test the MCP server modules (message_tools, git_tools, etc.)
+- **Config Tests**: Test the configuration management components
+- **Error Tests**: Test the error handling components (future)
+
+### Integration Tests
+
+Integration tests focus on testing the interactions between components. They use real dependencies where possible and test the integration points.
+
+- **Git Operations Tests**: Test the integration with Git operations
+- **MCP Protocol Tests**: Test the MCP protocol implementation
+- **End-to-End Tests**: Test complete workflows from start to finish
 
 ## Running Tests
 
-### Using the Makefile
-
-The recommended way to run tests is using the Makefile:
+### Running All Tests
 
 ```bash
-# Run all tests
-make test
+uv run pytest
+```
+
+### Running Specific Test Categories
+
+```bash
+# Run only unit tests
+uv run pytest -m unit
+
+# Run only integration tests
+uv run pytest -m integration
+
+# Run only end-to-end tests
+uv run pytest -m e2e
+
+# Run tests for a specific component
+uv run pytest tests/unit/services/
 
 # Run a specific test file
-make test tests/unit/services/test_gitpython_core.py
+uv run pytest tests/unit/services/test_commitizen_core.py
 
-# Run a specific test class
-make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions
-
-# Run a specific test method
-make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions::test_validate_file_path_traversal
-
-# Run tests matching a pattern
-make test ARGS="-k validate"
+# Run a specific test
+uv run pytest tests/unit/services/test_commitizen_core.py::TestCommitzenCore::test_generate_message_success
 ```
 
-### Using the Custom Test Runner
-
-You can also run tests directly using the custom test runner script:
+### Running Tests with Coverage
 
 ```bash
-uv run python run_pytest.py tests/unit/services/test_gitpython_core.py -v
+uv run pytest --cov=src/commit_helper_mcp
 ```
 
-### Using Python Module
-
-Alternatively, you can run tests using the Python module approach:
+### Excluding Slow Tests
 
 ```bash
-uv run python -m pytest tests/unit/services/test_gitpython_core.py -v
+uv run pytest -m "not slow"
 ```
 
-## Test Configuration
+## Test Markers
 
-The test configuration is defined in `pyproject.toml` under the `[tool.pytest]` section:
+The test suite uses pytest markers to categorize tests:
 
-```toml
-[tool.pytest]
-testpaths = ["tests"]
-python_files = "test_*.py"
-python_classes = "Test*"
-python_functions = "test_*"
-pythonpath = ["."]
-filterwarnings = [
-    "ignore::DeprecationWarning",
-    "ignore::PendingDeprecationWarning",
-]
-markers = [
-    "unit: marks tests as unit tests",
-    "integration: marks tests as integration tests",
-    "git: marks tests that require git operations",
-]
+- `@pytest.mark.unit`: Unit tests (fast, isolated)
+- `@pytest.mark.integration`: Integration tests (moderate speed)
+- `@pytest.mark.e2e`: End-to-end tests (slower)
+- `@pytest.mark.slow`: Tests that take significant time
+- `@pytest.mark.git`: Tests requiring git operations
+
+## Writing Tests
+
+### Unit Test Example
+
+```python
+import pytest
+from unittest.mock import Mock
+from src.commit_helper_mcp.services.commitizen_core import CommitzenCore
+
+class TestCommitzenCore:
+    @pytest.fixture
+    def commitizen_core(self, temp_dir):
+        return CommitzenCore(repo_path=str(temp_dir))
+    
+    def test_generate_message_success(self, commitizen_core):
+        answers = {
+            "type": "feat",
+            "subject": "add new feature"
+        }
+        
+        message = commitizen_core.generate_message(answers)
+        
+        assert message.startswith("feat:")
+        assert "add new feature" in message
+```
+
+### Integration Test Example
+
+```python
+import pytest
+from src.commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
+
+class TestCommitWorkflows:
+    @pytest.fixture
+    def orchestrator(self, mock_commitizen_service, mock_git_service):
+        return CommitOrchestrator(mock_commitizen_service, mock_git_service)
+    
+    def test_preview_commit_workflow(self, orchestrator):
+        message = "feat: add new feature"
+        
+        result = orchestrator.preview_commit_operation(message)
+        
+        assert result["success"] is True
+        assert result["message"] == message
+        assert "staged_files" in result
 ```
 
 ## Test Fixtures
 
-Common test fixtures are defined in:
+The test suite provides a number of shared fixtures to make writing tests easier:
 
-- `tests/conftest.py`: Global test fixtures
-- `tests/fixtures/`: Specialized fixtures for different test categories
+- `temp_dir`: A temporary directory for test isolation
+- `temp_git_repo`: A temporary git repository
+- `git_repo_with_commits`: A git repository with some initial commits
+- `git_repo_with_staged_files`: A git repository with staged files
+- `mock_commitizen_service`: A mock CommitzenService
+- `mock_git_service`: A mock GitService
+- `mock_mcp_server`: A mock MCP server
 
-## Troubleshooting
+## Test Utilities
 
-### Import Issues
+The test suite provides a number of utilities to make writing tests easier:
 
-If you encounter import errors when running tests, make sure you're using one of the recommended methods above. The custom test runner (`run_pytest.py`) adds the project root to the Python path, which ensures that imports like `from tests.fixtures.git_repositories import *` work correctly.
+- `assert_valid_commit_message`: Assert that a commit message follows conventional format
+- `assert_mcp_tool_response`: Assert that a response follows MCP tool format
+- `assert_git_status_response`: Assert that a git status response is valid
+- `assert_error_response`: Assert that an error response has proper structure
 
-### Test Isolation
+## Migration Status
 
-Tests are designed to be isolated and should not interfere with each other. If you encounter issues with test isolation, please report them as bugs.
-
-### Skipped Tests
-
-Some tests may be skipped under certain conditions (e.g., when required dependencies are not available). Skipped tests are marked with `@pytest.mark.skipif` and will be reported as skipped in the test output.
+The test suite is currently being migrated from the old structure to the new modular structure. See [MIGRATION_STATUS.md](MIGRATION_STATUS.md) for details.

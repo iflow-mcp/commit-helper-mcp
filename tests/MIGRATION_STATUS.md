@@ -1,101 +1,68 @@
-# Test Reorganization Migration Status
+# Test Migration Status
 
-## Task 5: Test Reorganization - Implementation Summary
+This document tracks the progress of migrating tests from the old structure to the new modular structure.
 
-### What We've Accomplished
+## Migration Progress
 
-1. **Created New Test Structure** ✅
-   - Set up organized directory structure with `unit/`, `integration/`, `fixtures/`, and `utils/`
-   - Created proper separation between unit, integration, and end-to-end tests
+### Unit Tests
 
-2. **Global Test Configuration** ✅
-   - Created `conftest.py` with pytest configuration
-   - Added custom markers: `unit`, `integration`, `e2e`, `slow`, `git`
-   - Automatic marker application based on test location
+| Old Test File | New Test File(s) | Status |
+|---------------|------------------|--------|
+| `tests/commit_helper_mcp/test_commitizen_server.py` | `tests/unit/server/*.py` | 🔄 In Progress |
+| `tests/commit_helper_mcp/test_commitizen_service.py` | `tests/unit/services/test_commitizen_core.py` | ✅ Complete |
+| `tests/commit_helper_mcp/test_plugin_adapters.py` | `tests/unit/test_plugin_adapters.py` | ⏳ Not Started |
+| `tests/test_gitpython_service.py` | `tests/unit/services/test_gitpython_core.py` | ✅ Complete |
+| `tests/test_mcp_tools.py` | `tests/unit/server/test_message_tools.py` | 🔄 In Progress |
+| `tests/test_git_mcp_tools.py` | `tests/unit/server/test_git_tools.py` | ⏳ Not Started |
+| `tests/test_enhanced_mcp_tools.py` | `tests/unit/server/test_enhanced_tools.py` | ⏳ Not Started |
 
-3. **Shared Fixtures** ✅
-   - `fixtures/git_repositories.py`: Git repository fixtures
-   - `fixtures/commitizen_configs.py`: Configuration fixtures
-   - `fixtures/mock_services.py`: Mock service fixtures
-   - `fixtures/test_data.py`: Sample test data
+### Integration Tests
 
-4. **Test Utilities** ✅
-   - `utils/assertions.py`: Custom assertion functions
-   - `utils/helpers.py`: Test helper functions
-   - `utils/mocks.py`: Mock creation utilities
+| Old Test File | New Test File(s) | Status |
+|---------------|------------------|--------|
+| `tests/test_git_integration.py` | `tests/integration/git_operations/*.py` | 🔄 In Progress |
+| `tests/test_integration.py` | `tests/integration/mcp_protocol/*.py` | 🔄 In Progress |
+| `tests/test_repository_targeting.py` | `tests/integration/git_operations/test_repository_targeting.py` | ⏳ Not Started |
+| `tests/test_signoff_enforcement.py` | `tests/integration/git_operations/test_commit_workflows.py` | 🔄 In Progress |
+| `tests/test_signoff_integration.py` | `tests/integration/git_operations/test_commit_workflows.py` | ⏳ Not Started |
+| `tests/test_environment_variable_solution.py` | `tests/integration/git_operations/test_repository_targeting.py` | ⏳ Not Started |
+| `tests/test_gitpython_complete.py` | `tests/integration/git_operations/test_git_service_integration.py` | ⏳ Not Started |
+| `tests/test_mcp_server_problem_demonstration.py` | `tests/integration/mcp_protocol/test_server_lifecycle.py` | ⏳ Not Started |
+| `tests/verify_commitizen_git_apis.py` | `tests/integration/mcp_protocol/test_mcp_tools_integration.py` | ⏳ Not Started |
 
-5. **Example Tests** ✅
-   - `unit/services/test_commitizen_core.py`: Example unit test
-   - `integration/git_operations/test_commit_workflows.py`: Example integration test
+### End-to-End Tests
 
-6. **Documentation** ✅
-   - `README.md`: Comprehensive guide for the new test structure
-   - Clear instructions for running tests by category
-   - Migration plan for existing tests
+| Test Scenario | New Test File | Status |
+|---------------|---------------|--------|
+| Complete Workflows | `tests/integration/end_to_end/test_complete_workflows.py` | ⏳ Not Started |
+| Multi-Repository | `tests/integration/end_to_end/test_multi_repository.py` | ⏳ Not Started |
+| Error Scenarios | `tests/integration/end_to_end/test_error_scenarios.py` | ⏳ Not Started |
 
-### Current State
+## Shared Components
 
-The new test structure is in place and ready for use. However, the example tests have import errors because they reference the refactored service modules that don't exist yet (from previous refactoring tasks that haven't been implemented).
+| Component | Status | Notes |
+|-----------|--------|-------|
+| `tests/conftest.py` | ✅ Complete | Global fixtures and configuration |
+| `tests/fixtures/*.py` | ✅ Complete | Shared test fixtures |
+| `tests/utils/*.py` | ✅ Complete | Test utilities and helpers |
 
-### Next Steps
+## Migration Checklist
 
-1. **Fix Import Issues**: Once the service refactoring (Tasks 1-4) is complete, the example tests will work
-2. **Migrate Existing Tests**: Gradually move tests from the root `tests/` directory to their appropriate locations
-3. **Update CI/CD**: Configure pipelines to use the new test markers
-4. **Remove Old Tests**: Once migration is complete, remove the old test files
+- [x] Create new directory structure
+- [x] Set up conftest.py with shared fixtures
+- [x] Create test utilities and helpers
+- [x] Create shared fixtures
+- [ ] Migrate all unit tests
+- [ ] Migrate all integration tests
+- [ ] Create end-to-end tests
+- [ ] Remove old test files
+- [ ] Update test documentation
+- [ ] Verify all tests pass in new structure
 
-### Benefits Achieved
+## Next Steps
 
-- **Organization**: Clear structure makes tests easy to find and maintain
-- **Reusability**: Shared fixtures and utilities reduce code duplication
-- **Performance**: Can run specific test categories with markers
-- **Scalability**: Easy to add new tests in the right location
-- **Documentation**: Clear guide for writing and organizing tests
-
-### Migration Guide
-
-For each existing test file:
-
-1. **Analyze the test type**:
-   - Testing a single component? → Unit test
-   - Testing component interactions? → Integration test
-   - Testing complete workflows? → End-to-end test
-
-2. **Choose the location**:
-   - Service tests → `unit/services/`
-   - Server/MCP tests → `unit/server/`
-   - Git operations → `integration/git_operations/`
-   - MCP protocol → `integration/mcp_protocol/`
-
-3. **Update imports**:
-   - Use shared fixtures from `conftest.py`
-   - Use utilities from `tests/utils/`
-   - Update module imports for refactored code
-
-4. **Apply markers** (if needed):
-   - Add `@pytest.mark.slow` for long-running tests
-   - Add `@pytest.mark.git` for git-dependent tests
-
-### Example Migration
-
-Original test:
-```python
-# tests/test_gitpython_service.py
-def test_gitpython_import():
-    import git
-    assert hasattr(git, 'Repo')
-```
-
-Migrated test:
-```python
-# tests/unit/services/test_gitpython_core.py
-import pytest
-from src.commit_helper_mcp.services.gitpython_core import GitPythonCore
-
-class TestGitPythonCore:
-    def test_import_availability(self):
-        """Test that GitPython is available."""
-        assert GitPythonCore is not None
-```
-
-This completes the test reorganization task. The structure is ready for use once the service refactoring is complete.
+1. Continue migrating unit tests, focusing on server modules
+2. Migrate integration tests for git operations
+3. Create end-to-end test scenarios
+4. Update test documentation
+5. Remove old test files once migration is complete

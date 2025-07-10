@@ -5,6 +5,20 @@
 **Priority**: Low  
 **Goal**: Reorganize test suite into a maintainable structure  
 **Target**: Logical test organization with shared fixtures and clear separation  
+**Status**: 🔄 PARTIALLY COMPLETE
+
+## Outstanding Tasks
+
+- [x] Create new directory structure (tests/unit, tests/integration, tests/fixtures, tests/utils)
+- [x] Set up conftest.py with shared fixtures
+- [x] Create test utilities and helpers
+- [x] Create shared fixtures
+- [ ] Migrate remaining unit tests from old structure
+- [ ] Migrate remaining integration tests from old structure
+- [ ] Create end-to-end test structure
+- [ ] Remove old test files once migration is complete
+- [ ] Update test documentation
+- [ ] Verify all tests pass in new structure
 
 ## Current Problem
 

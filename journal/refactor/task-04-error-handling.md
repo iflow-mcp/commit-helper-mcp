@@ -5,6 +5,19 @@
 **Priority**: Low  
 **Goal**: Standardize error handling across the application  
 **Target**: Consistent error experience with unified exception hierarchy  
+**Status**: ⏳ NOT STARTED
+
+## Outstanding Tasks
+
+- [ ] Create errors directory structure
+- [ ] Implement custom exception hierarchy in exceptions.py
+- [ ] Create error handling decorators in handlers.py
+- [ ] Implement standardized response formats in responses.py
+- [ ] Update MCP tools to use new error handling
+- [ ] Update services to use custom exceptions
+- [ ] Add comprehensive error logging
+- [ ] Add error recovery mechanisms
+- [ ] Write tests for error handling
 
 ## Current Problem
 

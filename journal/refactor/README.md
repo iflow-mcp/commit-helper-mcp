@@ -123,9 +123,9 @@ src/commit_helper_mcp/          # Phase 0: Renamed from commitizen_mcp_connector
 ## Status
 
 - **Planning**: ✅ Complete
-- **Phase 0**: ⏳ Ready for implementation
-- **Phase 1**: ⏳ Waiting for Phase 0
-- **Phase 2**: ⏳ Waiting for Phase 1
-- **Phase 3**: ⏳ Waiting for Phase 2
-- **Phase 4**: ⏳ Waiting for Phase 3
-- **Phase 5**: ⏳ Waiting for Phase 4
+- **Phase 0**: ✅ Complete (2025-07-10)
+- **Phase 1**: ✅ Complete
+- **Phase 2**: ✅ Complete
+- **Phase 3**: ✅ Complete
+- **Phase 4**: ⏳ Not Started
+- **Phase 5**: 🔄 Partially Complete
