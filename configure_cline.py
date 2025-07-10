@@ -14,19 +14,10 @@ def get_cline_config_path():
     """Get the path to Cline's configuration file."""
     home = Path.home()
     
-    # Try different possible locations for Cline config
-    possible_paths = [
-        home / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json",
-        home / ".config" / "claude" / "claude_desktop_config.json",
-        home / ".claude" / "claude_desktop_config.json"
-    ]
+    # Cline stores its MCP settings in VS Code's global storage
+    cline_config_path = home / "Library" / "Application Support" / "Code" / "User" / "globalStorage" / "saoudrizwan.claude-dev" / "settings" / "cline_mcp_settings.json"
     
-    for path in possible_paths:
-        if path.exists():
-            return path
-    
-    # If none exist, use the most common one (macOS)
-    return possible_paths[0]
+    return cline_config_path
 
 def get_global_clinerules_path():
     """Get the path to global Cline rules directory."""
@@ -79,14 +70,43 @@ def configure_global_mcp_server():
     if "mcpServers" not in config:
         config["mcpServers"] = {}
     
-    # Add our MCP server configuration with absolute paths
+    # Add our MCP server configuration with absolute paths and auto-approval for safe tools
     server_config = {
         "command": "uv",
         "args": ["run", "python", "main.py"],
-        "cwd": server_path
+        "cwd": server_path,
+        "autoApprove": [
+            "health_check",
+            "get_commit_types", 
+            "get_commit_questions",
+            "validate_commit_message",
+            "generate_commit_message",
+            "create_commit_message",
+            "get_git_status",
+            "validate_commit_readiness",
+            "preview_git_commit",
+            "refresh_configuration"
+        ]
     }
     
     config["mcpServers"]["commitizen-mcp-connector"] = server_config
+    
+    # Configure auto-approval settings for optimal MCP tool usage
+    if "autoApprove" not in config:
+        config["autoApprove"] = {}
+    
+    # Enable auto-approval for MCP servers and read operations
+    auto_approve_config = {
+        "useMcpServers": True,
+        "readProjectFiles": True,
+        "executeSafeCommands": True,
+        "maxRequests": 20
+    }
+    
+    # Merge with existing auto-approve settings (preserve user preferences)
+    for key, value in auto_approve_config.items():
+        if key not in config["autoApprove"]:
+            config["autoApprove"][key] = value
     
     # Save the configuration
     try:
@@ -98,6 +118,12 @@ def configure_global_mcp_server():
         print(f"   Command: uv run python main.py")
         print(f"   Working Directory: {server_path}")
         print(f"   Scope: Available to ALL projects")
+        
+        print("\n🔧 Auto-Approval Configuration:")
+        print(f"   Use MCP Servers: {config['autoApprove'].get('useMcpServers', False)}")
+        print(f"   Read Project Files: {config['autoApprove'].get('readProjectFiles', False)}")
+        print(f"   Execute Safe Commands: {config['autoApprove'].get('executeSafeCommands', False)}")
+        print(f"   Max Requests: {config['autoApprove'].get('maxRequests', 0)}")
         
         print(f"\n💾 Configuration file: {config_path}")
         
