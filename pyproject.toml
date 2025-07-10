@@ -28,6 +28,7 @@ dependencies = [
 
 [project.scripts]
 commit-helper-mcp-server = "commit_helper_mcp.commitizen_server:mcp.run"
+pytest = "pytest:main"
 
 [project.optional-dependencies]
 dev = [
@@ -70,6 +71,7 @@ testpaths = ["tests"]
 python_files = "test_*.py"
 python_classes = "Test*"
 python_functions = "test_*"
+pythonpath = ["."]
 filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore::PendingDeprecationWarning",
@@ -84,4 +86,3 @@ markers = [
 dev = [
     "pytest>=8.4.1",
 ]
-

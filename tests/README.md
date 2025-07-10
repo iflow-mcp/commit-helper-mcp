@@ -1,208 +1,97 @@
-# Test Organization Guide
+# Testing Guide for Commit Helper MCP
 
-This directory contains the reorganized test suite for the Commit Helper MCP project. The tests are now organized into a clear, maintainable structure that separates concerns and promotes reusability.
+This directory contains the test suite for the Commit Helper MCP project. The tests are organized into different categories and use pytest as the testing framework.
 
-## Directory Structure
+## Test Structure
 
-```
-tests/
-├── conftest.py              # Global pytest configuration and shared fixtures
-├── fixtures/                # Reusable test fixtures
-│   ├── __init__.py
-│   ├── git_repositories.py  # Git repository fixtures
-│   ├── commitizen_configs.py # Commitizen configuration fixtures
-│   ├── mock_services.py     # Mock service fixtures
-│   └── test_data.py         # Sample test data
-├── utils/                   # Test utilities and helpers
-│   ├── __init__.py
-│   ├── assertions.py        # Custom assertion functions
-│   ├── helpers.py           # Helper functions for tests
-│   └── mocks.py            # Mock creation utilities
-├── unit/                    # Unit tests (isolated components)
-│   ├── __init__.py
-│   ├── services/           # Service unit tests
-│   │   ├── __init__.py
-│   │   ├── test_commitizen_core.py
-│   │   ├── test_gitpython_core.py
-│   │   ├── test_commit_orchestrator.py
-│   │   ├── test_repository_manager.py
-│   │   └── test_validation_service.py
-│   ├── server/             # Server unit tests
-│   │   ├── __init__.py
-│   │   ├── test_message_tools.py
-│   │   ├── test_git_tools.py
-│   │   ├── test_workflow_tools.py
-│   │   ├── test_enhanced_tools.py
-│   │   └── test_resources.py
-│   ├── config/             # Configuration unit tests
-│   │   ├── __init__.py
-│   │   ├── test_settings.py
-│   │   ├── test_repository_config.py
-│   │   └── test_plugin_config.py
-│   └── test_plugin_adapters.py
-├── integration/             # Integration tests (component interactions)
-│   ├── __init__.py
-│   ├── git_operations/     # Git operation integration tests
-│   │   ├── __init__.py
-│   │   ├── test_git_service_integration.py
-│   │   ├── test_commit_workflows.py
-│   │   └── test_repository_targeting.py
-│   ├── mcp_protocol/       # MCP protocol integration tests
-│   │   ├── __init__.py
-│   │   ├── test_mcp_tools_integration.py
-│   │   ├── test_mcp_resources_integration.py
-│   │   └── test_server_lifecycle.py
-│   └── end_to_end/         # End-to-end tests
-│       ├── __init__.py
-│       ├── test_complete_workflows.py
-│       ├── test_multi_repository.py
-│       └── test_error_scenarios.py
-└── README.md               # This file
-```
-
-## Test Categories
-
-### Unit Tests (`unit/`)
-- Test individual components in isolation
-- Mock all external dependencies
-- Fast execution (< 30 seconds total)
-- Focus on single responsibility
-
-### Integration Tests (`integration/`)
-- Test component interactions
-- May use real services with test data
-- Moderate execution time (< 2 minutes)
-- Verify correct integration between components
-
-### End-to-End Tests (`integration/end_to_end/`)
-- Test complete workflows
-- Use minimal mocking
-- May be slower to execute
-- Verify system behavior from user perspective
+- `tests/unit/`: Unit tests for individual components
+  - `tests/unit/services/`: Tests for service layer components
+  - `tests/unit/config/`: Tests for configuration components
+  - `tests/unit/server/`: Tests for MCP server components
+- `tests/integration/`: Integration tests for component interactions
+  - `tests/integration/git_operations/`: Tests for git operations
+  - `tests/integration/mcp_protocol/`: Tests for MCP protocol integration
+- `tests/fixtures/`: Shared test fixtures and test data
+- `tests/utils/`: Test utilities and helper functions
 
 ## Running Tests
 
-### Run All Tests
+### Using the Makefile
+
+The recommended way to run tests is using the Makefile:
+
 ```bash
-uv run pytest
-```
-
-### Run by Category
-```bash
-# Run only unit tests
-uv run pytest -m unit
-
-# Run only integration tests
-uv run pytest -m integration
-
-# Run only end-to-end tests
-uv run pytest -m e2e
-
-# Run all except slow tests
-uv run pytest -m "not slow"
-
-# Run git-related tests
-uv run pytest -m git
-```
-
-### Run Specific Test Directories
-```bash
-# Run service unit tests
-uv run pytest tests/unit/services/
-
-# Run git integration tests
-uv run pytest tests/integration/git_operations/
+# Run all tests
+make test
 
 # Run a specific test file
-uv run pytest tests/unit/services/test_commitizen_core.py
+make test tests/unit/services/test_gitpython_core.py
+
+# Run a specific test class
+make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions
+
+# Run a specific test method
+make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions::test_validate_file_path_traversal
+
+# Run tests matching a pattern
+make test ARGS="-k validate"
 ```
 
-### Run with Coverage
+### Using the Custom Test Runner
+
+You can also run tests directly using the custom test runner script:
+
 ```bash
-# Generate coverage report
-uv run pytest --cov=src/commit_helper_mcp
-
-# Generate HTML coverage report
-uv run pytest --cov=src/commit_helper_mcp --cov-report=html
+uv run python run_pytest.py tests/unit/services/test_gitpython_core.py -v
 ```
 
-## Test Markers
+### Using Python Module
 
-The following pytest markers are available:
+Alternatively, you can run tests using the Python module approach:
 
-- `@pytest.mark.unit` - Unit tests (automatically applied to tests in `unit/`)
-- `@pytest.mark.integration` - Integration tests (automatically applied to tests in `integration/`)
-- `@pytest.mark.e2e` - End-to-end tests (automatically applied to tests in `integration/end_to_end/`)
-- `@pytest.mark.slow` - Tests that take significant time to run
-- `@pytest.mark.git` - Tests that require git operations
-
-## Writing New Tests
-
-### 1. Choose the Right Location
-- Unit test for a service? → `unit/services/test_<service_name>.py`
-- Integration test for git operations? → `integration/git_operations/test_<feature>.py`
-- End-to-end workflow test? → `integration/end_to_end/test_<workflow>.py`
-
-### 2. Use Shared Fixtures
-```python
-def test_with_git_repo(temp_git_repo):
-    """Test using the temp_git_repo fixture."""
-    assert temp_git_repo.working_dir.exists()
+```bash
+uv run python -m pytest tests/unit/services/test_gitpython_core.py -v
 ```
 
-### 3. Use Test Utilities
-```python
-from tests.utils.assertions import assert_valid_commit_message
+## Test Configuration
 
-def test_message_format():
-    message = "feat: add new feature"
-    assert_valid_commit_message(message)
+The test configuration is defined in `pyproject.toml` under the `[tool.pytest]` section:
+
+```toml
+[tool.pytest]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+pythonpath = ["."]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+markers = [
+    "unit: marks tests as unit tests",
+    "integration: marks tests as integration tests",
+    "git: marks tests that require git operations",
+]
 ```
 
-### 4. Follow Naming Conventions
-- Test files: `test_<module_name>.py`
-- Test classes: `Test<ClassName>`
-- Test methods: `test_<what_is_being_tested>`
+## Test Fixtures
 
-## Migration Status
+Common test fixtures are defined in:
 
-### Completed
-- ✅ Created new test structure
-- ✅ Set up shared fixtures and utilities
-- ✅ Created example unit and integration tests
-- ✅ Configured pytest with markers
+- `tests/conftest.py`: Global test fixtures
+- `tests/fixtures/`: Specialized fixtures for different test categories
 
-### To Be Migrated
-The following test files need to be migrated to the new structure:
-- `test_enhanced_mcp_tools.py` → `integration/mcp_protocol/`
-- `test_environment_variable_solution.py` → `integration/git_operations/`
-- `test_git_integration.py` → `integration/git_operations/`
-- `test_git_mcp_tools.py` → `integration/mcp_protocol/`
-- `test_gitpython_complete.py` → `unit/services/`
-- `test_gitpython_service.py` → `unit/services/`
-- `test_integration.py` → Split across appropriate categories
-- `test_mcp_server_problem_demonstration.py` → `integration/mcp_protocol/`
-- `test_mcp_tools.py` → `unit/server/`
-- `test_repository_targeting.py` → `integration/git_operations/`
-- `test_signoff_enforcement.py` → `unit/services/`
-- `test_signoff_integration.py` → `integration/git_operations/`
-- `commit_helper_mcp/test_commitizen_server.py` → `unit/server/`
-- `commit_helper_mcp/test_commitizen_service.py` → `unit/services/`
-- `commit_helper_mcp/test_plugin_adapters.py` → `unit/`
+## Troubleshooting
 
-## Benefits of New Structure
+### Import Issues
 
-1. **Maintainability**: Clear organization makes it easy to find and update tests
-2. **Performance**: Run only the tests you need with markers
-3. **Reusability**: Shared fixtures and utilities reduce duplication
-4. **Scalability**: Easy to add new tests in the right location
-5. **Team Development**: Multiple developers can work on different test areas
-6. **CI/CD Efficiency**: Run different test suites at different stages
+If you encounter import errors when running tests, make sure you're using one of the recommended methods above. The custom test runner (`run_pytest.py`) adds the project root to the Python path, which ensures that imports like `from tests.fixtures.git_repositories import *` work correctly.
 
-## Next Steps
+### Test Isolation
 
-1. Gradually migrate existing tests to the new structure
-2. Update CI/CD pipelines to use test markers
-3. Add performance benchmarks
-4. Set up test coverage monitoring
-5. Create test writing guidelines for the team
+Tests are designed to be isolated and should not interfere with each other. If you encounter issues with test isolation, please report them as bugs.
+
+### Skipped Tests
+
+Some tests may be skipped under certain conditions (e.g., when required dependencies are not available). Skipped tests are marked with `@pytest.mark.skipif` and will be reported as skipped in the test output.
