@@ -30,7 +30,7 @@ class TestGitMCPTools:
     
     def test_get_git_status(self):
         """Test get_git_status tool"""
-        status = get_git_status()
+        status = get_git_status(".")
         
         # Should always return a dict with git_enabled field
         assert isinstance(status, dict)
@@ -49,7 +49,7 @@ class TestGitMCPTools:
     
     def test_validate_commit_readiness(self):
         """Test validate_commit_readiness tool"""
-        readiness = validate_commit_readiness()
+        readiness = validate_commit_readiness(".")
         
         # Should always return a dict with required fields
         assert isinstance(readiness, dict)
@@ -71,7 +71,7 @@ class TestGitMCPTools:
     def test_preview_git_commit(self):
         """Test preview_git_commit tool"""
         test_message = "feat: add git MCP tools for repository operations"
-        preview = preview_git_commit(test_message)
+        preview = preview_git_commit(test_message, ".")
         
         # Should always return a dict with required fields
         assert isinstance(preview, dict)
@@ -98,7 +98,7 @@ class TestGitMCPTools:
         test_message = "test: verify safety mechanisms work"
         
         # Test without force flag - should not execute
-        result = execute_git_commit(test_message, force_execute=False)
+        result = execute_git_commit(test_message, ".", force_execute=False)
         
         assert isinstance(result, dict)
         assert 'executed' in result
@@ -113,6 +113,7 @@ class TestGitMCPTools:
         result = generate_and_commit(
             type="feat",
             subject="add comprehensive git integration",
+            repo_path=".",
             body="Implements git status, preview, and commit functionality with safety checks",
             preview_only=True
         )

@@ -593,6 +593,7 @@ def execute_git_commit(
 def generate_and_commit(
     type: str,
     subject: str,
+    repo_path: str,
     body: Optional[str] = None,
     scope: Optional[str] = None,
     breaking: Optional[bool] = False,
@@ -609,6 +610,7 @@ def generate_and_commit(
     Args:
         type: Commit type (feat, fix, docs, etc.)
         subject: Commit subject/description
+        repo_path: Path to git repository
         body: Optional detailed description
         scope: Optional scope of changes
         breaking: Whether this is a breaking change
@@ -654,60 +656,33 @@ def generate_and_commit(
                 "preview_only": preview_only
             }
         
-        # Now handle git operations
-        if not service.git_enabled:
+        # Now handle git operations using the provided repo_path
+        if preview_only:
+            # Get git preview using provided repository path
+            git_preview = preview_git_commit(generated_message, repo_path)
             return {
                 "message": generated_message,
                 "is_valid": is_valid,
-                "git_enabled": False,
-                "error": "Git operations not available - not in a git repository",
-                "preview_only": preview_only
+                "git_enabled": git_preview.get("git_enabled", False),
+                "git_preview": git_preview,
+                "preview_only": True,
+                "repository_path": repo_path
             }
-        
-        if preview_only:
-            # Get git preview using current service repository
-            repo_path = str(service.git_service.repo_path) if service.git_service else None
-            if repo_path:
-                git_preview = preview_git_commit(generated_message, repo_path)
-                return {
-                    "message": generated_message,
-                    "is_valid": is_valid,
-                    "git_enabled": True,
-                    "git_preview": git_preview,
-                    "preview_only": True
-                }
-            else:
-                return {
-                    "message": generated_message,
-                    "is_valid": is_valid,
-                    "git_enabled": False,
-                    "error": "No repository path available for git preview",
-                    "preview_only": True
-                }
         else:
-            # Execute the commit using current service repository
-            repo_path = str(service.git_service.repo_path) if service.git_service else None
-            if repo_path:
-                commit_result = execute_git_commit(
-                    message=generated_message,
-                    repo_path=repo_path,
-                    force_execute=True  # Since user explicitly set preview_only=False
-                )
-                return {
-                    "message": generated_message,
-                    "is_valid": is_valid,
-                    "git_enabled": True,
-                    "commit_result": commit_result,
-                    "preview_only": False
-                }
-            else:
-                return {
-                    "message": generated_message,
-                    "is_valid": is_valid,
-                    "git_enabled": False,
-                    "error": "No repository path available for git commit",
-                    "preview_only": False
-                }
+            # Execute the commit using provided repository path
+            commit_result = execute_git_commit(
+                message=generated_message,
+                repo_path=repo_path,
+                force_execute=True  # Since user explicitly set preview_only=False
+            )
+            return {
+                "message": generated_message,
+                "is_valid": is_valid,
+                "git_enabled": commit_result.get("git_enabled", False),
+                "commit_result": commit_result,
+                "preview_only": False,
+                "repository_path": repo_path
+            }
         
     except Exception as e:
         logger.error(f"Failed to generate and commit: {e}")
@@ -721,9 +696,12 @@ def generate_and_commit(
 
 
 @mcp.tool()
-def validate_commit_readiness() -> Dict[str, Any]:
+def validate_commit_readiness(repo_path: str) -> Dict[str, Any]:
     """
     Comprehensive validation of repository readiness for commit.
+    
+    Args:
+        repo_path: Path to git repository
     
     Returns:
         Dict containing:
@@ -732,17 +710,31 @@ def validate_commit_readiness() -> Dict[str, Any]:
         - recommendations: List of actions to take before commit
     """
     try:
-        if not service.git_enabled:
+        # Initialize service for the specified repository
+        try:
+            target_service = CommitzenService(repo_path=repo_path)
+        except Exception as e:
+            return {
+                "ready_to_commit": False,
+                "git_enabled": False,
+                "error": f"Failed to initialize service for repository '{repo_path}': {e}",
+                "checks": {},
+                "recommendations": ["Check git repository path and configuration"],
+                "repository_path": repo_path
+            }
+        
+        if not target_service.git_enabled:
             return {
                 "ready_to_commit": False,
                 "git_enabled": False,
                 "error": "Git operations not available - not in a git repository",
                 "checks": {},
-                "recommendations": ["Initialize git repository or run from within a git repository"]
+                "recommendations": ["Initialize git repository or run from within a git repository"],
+                "repository_path": repo_path
             }
         
         # Get repository status
-        status = service.get_repository_status()
+        status = target_service.get_repository_status()
         
         if "error" in status:
             return {
@@ -750,7 +742,8 @@ def validate_commit_readiness() -> Dict[str, Any]:
                 "git_enabled": True,
                 "error": status["error"],
                 "checks": {},
-                "recommendations": ["Check git repository status"]
+                "recommendations": ["Check git repository status"],
+                "repository_path": repo_path
             }
         
         # Perform readiness checks
@@ -784,17 +777,19 @@ def validate_commit_readiness() -> Dict[str, Any]:
             "git_enabled": True,
             "checks": checks,
             "recommendations": recommendations,
-            "repository_status": status
+            "repository_status": status,
+            "repository_path": repo_path
         }
         
     except Exception as e:
         logger.error(f"Failed to validate commit readiness: {e}")
         return {
             "ready_to_commit": False,
-            "git_enabled": service.git_enabled,
+            "git_enabled": False,
             "error": str(e),
             "checks": {},
-            "recommendations": ["Check git repository configuration"]
+            "recommendations": ["Check git repository configuration"],
+            "repository_path": repo_path
         }
 
 
@@ -802,6 +797,7 @@ def validate_commit_readiness() -> Dict[str, Any]:
 def stage_files_and_commit(
     files: List[str],
     message: str,
+    repo_path: str,
     sign_off: bool = False,
     dry_run: bool = True
 ) -> Dict[str, Any]:
@@ -813,6 +809,7 @@ def stage_files_and_commit(
     Args:
         files: List of file paths to stage
         message: Commit message to use
+        repo_path: Path to git repository
         sign_off: Whether to add sign-off (not implemented yet)
         dry_run: Preview only (default True for safety)
         
@@ -820,18 +817,33 @@ def stage_files_and_commit(
         Dict containing staging and commit results
     """
     try:
-        if not service.git_enabled:
+        # Initialize service for the specified repository
+        try:
+            target_service = CommitzenService(repo_path=repo_path)
+        except Exception as e:
+            return {
+                "git_enabled": False,
+                "error": f"Failed to initialize service for repository '{repo_path}': {e}",
+                "success": False,
+                "files": files,
+                "message": message,
+                "dry_run": dry_run,
+                "repository_path": repo_path
+            }
+        
+        if not target_service.git_enabled:
             return {
                 "git_enabled": False,
                 "error": "Git operations not available - not in a git repository",
                 "success": False,
                 "files": files,
                 "message": message,
-                "dry_run": dry_run
+                "dry_run": dry_run,
+                "repository_path": repo_path
             }
         
         # Validate message format first
-        is_valid = service.validate_message(message)
+        is_valid = target_service.validate_message(message)
         if not is_valid:
             return {
                 "error": "Invalid commit message format",
@@ -840,7 +852,8 @@ def stage_files_and_commit(
                 "message": message,
                 "is_valid": False,
                 "dry_run": dry_run,
-                "git_enabled": True
+                "git_enabled": True,
+                "repository_path": repo_path
             }
         
         if dry_run:
@@ -852,6 +865,7 @@ def stage_files_and_commit(
                 "is_valid": is_valid,
                 "dry_run": True,
                 "git_enabled": True,
+                "repository_path": repo_path,
                 "preview": {
                     "would_stage": files,
                     "would_commit": True,
@@ -860,18 +874,19 @@ def stage_files_and_commit(
             }
         else:
             # Actually stage files and commit
-            if not service.git_service:
+            if not target_service.git_service:
                 return {
                     "error": "Git service not available",
                     "success": False,
                     "files": files,
                     "message": message,
                     "dry_run": dry_run,
-                    "git_enabled": True
+                    "git_enabled": True,
+                    "repository_path": repo_path
                 }
             
             # Stage the files
-            stage_result = service.git_service.add_files(*files, force_execute=True)
+            stage_result = target_service.git_service.add_files(*files, force_execute=True)
             
             if not stage_result.get("success", False):
                 return {
@@ -881,11 +896,12 @@ def stage_files_and_commit(
                     "message": message,
                     "dry_run": dry_run,
                     "git_enabled": True,
+                    "repository_path": repo_path,
                     "stage_result": stage_result
                 }
             
             # Now commit the staged files
-            commit_result = service.execute_commit_operation(
+            commit_result = target_service.execute_commit_operation(
                 message=message,
                 force_execute=True
             )
@@ -897,6 +913,7 @@ def stage_files_and_commit(
                 "is_valid": is_valid,
                 "dry_run": False,
                 "git_enabled": True,
+                "repository_path": repo_path,
                 "stage_result": stage_result,
                 "commit_result": commit_result
             }
@@ -909,7 +926,8 @@ def stage_files_and_commit(
             "files": files,
             "message": message,
             "dry_run": dry_run,
-            "git_enabled": service.git_enabled
+            "git_enabled": False,
+            "repository_path": repo_path
         }
 
 
@@ -1031,8 +1049,20 @@ def commit_workflow_step(
                     "message": "Set 'user_approved': true in workflow_data to proceed"
                 }
             
-            # Validate readiness
-            readiness = validate_commit_readiness()
+            # Validate readiness - get repo_path from workflow data
+            repo_path = workflow_data.get("repo_path")
+            if not repo_path and service.git_service:
+                repo_path = str(service.git_service.repo_path)
+            
+            if not repo_path:
+                return {
+                    "error": "No repository path available for readiness validation",
+                    "step": step,
+                    "workflow_data": workflow_data,
+                    "next_step": None
+                }
+            
+            readiness = validate_commit_readiness(repo_path)
             
             updated_workflow = workflow_data.copy()
             updated_workflow["readiness_check"] = readiness
