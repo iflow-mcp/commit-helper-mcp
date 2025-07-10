@@ -65,7 +65,23 @@ version_files = [
     "src/__version__.py"
 ]
 
+[tool.pytest]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::PendingDeprecationWarning",
+]
+markers = [
+    "unit: marks tests as unit tests",
+    "integration: marks tests as integration tests",
+    "git: marks tests that require git operations",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8.4.1",
 ]
+

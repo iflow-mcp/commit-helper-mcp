@@ -34,8 +34,17 @@ run:
 	uv run python main.py
 
 # Run tests
+# Usage: make test [pytest options and arguments]
+# Examples:
+#   make test tests/unit/services/test_gitpython_core.py
+#   make test -k security
+#   make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions
 test:
-	uv run pytest -v -x
+	uv run python -m pytest -v -x $(filter-out $@,$(MAKECMDGOALS)) $(ARGS)
+
+# Allow any arguments after test target to be passed through
+%:
+	@:
 
 # Run linting checks (placeholder - add linter as needed)
 lint:
