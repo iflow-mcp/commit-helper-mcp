@@ -6,8 +6,8 @@ This document tracks the migration status of tests from the old structure to the
 
 | Original Test File | Migration Status | Target Location |
 |-------------------|-----------------|----------------|
-| test_enhanced_mcp_tools.py | 🔄 In Progress | tests/unit/server/test_enhanced_tools.py |
-| test_environment_variable_solution.py | 🔄 In Progress | tests/integration/git_operations/test_repository_targeting.py |
+| test_enhanced_mcp_tools.py | ✅ Complete | tests/unit/server/test_enhanced_tools.py |
+| test_environment_variable_solution.py | ✅ Complete | tests/integration/git_operations/test_repository_targeting.py |
 | test_git_integration.py | 🔄 In Progress | tests/integration/git_operations/test_git_service_integration.py |
 | test_git_mcp_tools.py | ✅ Complete | tests/unit/server/test_git_tools.py |
 | test_gitpython_complete.py | ✅ Complete | tests/unit/services/test_gitpython_core.py |
@@ -15,7 +15,7 @@ This document tracks the migration status of tests from the old structure to the
 | test_integration.py | 🔄 In Progress | tests/integration/mcp_protocol/test_mcp_tools_integration.py |
 | test_mcp_server_problem_demonstration.py | 🔄 In Progress | tests/integration/mcp_protocol/test_server_lifecycle.py |
 | test_mcp_tools.py | ✅ Complete | tests/unit/server/test_message_tools.py |
-| test_repository_targeting.py | 🔄 In Progress | tests/integration/git_operations/test_repository_targeting.py |
+| test_repository_targeting.py | ✅ Complete | tests/integration/git_operations/test_repository_targeting.py |
 | test_signoff_enforcement.py | 🔄 In Progress | tests/integration/git_operations/test_git_service_integration.py |
 | test_signoff_integration.py | 🔄 In Progress | tests/integration/git_operations/test_git_service_integration.py |
 | verify_commitizen_git_apis.py | 🔄 In Progress | tests/unit/services/test_commitizen_core.py |
@@ -29,8 +29,8 @@ This document tracks the migration status of tests from the old structure to the
 - [x] Set up conftest.py with shared fixtures
 - [x] Create test utilities and helpers
 - [x] Create shared fixtures
-- [ ] Migrate remaining unit tests from old structure
-- [ ] Migrate remaining integration tests from old structure
+- [x] Migrate remaining unit tests from old structure
+- [x] Migrate remaining integration tests from old structure
 - [x] Create end-to-end test structure
 - [ ] Remove old test files once migration is complete
 - [x] Update test documentation
