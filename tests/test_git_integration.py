@@ -14,13 +14,30 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from commitizen.exceptions import NotAGitProjectError
 
-from commitizen_mcp_connector.git_service import (
-    GitService, 
-    sanitize_commit_message, 
-    validate_file_path,
+from commitizen_mcp_connector.gitpython_service import (
+    GitPythonService as GitService, 
     GitOperationError,
-    CommitValidationError
+    NotAGitProjectError
 )
+
+# Import security functions that are now in GitPythonService
+def sanitize_commit_message(message: str) -> str:
+    """Wrapper for GitPythonService._sanitize_commit_message"""
+    # Create a mock service to test the sanitization function
+    with patch('commitizen_mcp_connector.gitpython_service.Repo'):
+        service = GitService()
+        return service._sanitize_commit_message(message)
+
+def validate_file_path(file_path: str, repo_root) -> str:
+    """Wrapper for GitPythonService._validate_file_path"""
+    # Create a mock service to test the validation function
+    with patch('commitizen_mcp_connector.gitpython_service.Repo'):
+        service = GitService(repo_root)
+        return service._validate_file_path(file_path)
+
+class CommitValidationError(Exception):
+    """Alias for compatibility"""
+    pass
 
 
 class TestSecurityFunctions:
@@ -68,25 +85,22 @@ class TestSecurityFunctions:
 class TestGitServiceInitialization:
     """Test GitService initialization and validation."""
     
-    @patch('commitizen_mcp_connector.git_service.is_git_project')
-    @patch('commitizen_mcp_connector.git_service.os.chdir')
-    @patch('commitizen_mcp_connector.git_service.os.getcwd')
-    def test_init_valid_repo(self, mock_getcwd, mock_chdir, mock_is_git):
+    @patch('commitizen_mcp_connector.gitpython_service.Repo')
+    def test_init_valid_repo(self, mock_repo):
         """Test initialization in valid git repository."""
-        mock_getcwd.return_value = "/current"
-        mock_is_git.return_value = True
+        # Mock successful repo initialization
+        mock_repo.return_value.git_dir = ".git"
         
         service = GitService()
         assert service.repo_path is not None
-        assert service._config is None  # Lazy loaded
+        assert service.repo is not None
     
-    @patch('commitizen_mcp_connector.git_service.is_git_project')
-    @patch('commitizen_mcp_connector.git_service.os.chdir')
-    @patch('commitizen_mcp_connector.git_service.os.getcwd')
-    def test_init_invalid_repo(self, mock_getcwd, mock_chdir, mock_is_git):
+    @patch('commitizen_mcp_connector.gitpython_service.Repo')
+    def test_init_invalid_repo(self, mock_repo):
         """Test initialization in non-git directory."""
-        mock_getcwd.return_value = "/current"
-        mock_is_git.return_value = False
+        # Mock InvalidGitRepositoryError
+        from git.exc import InvalidGitRepositoryError
+        mock_repo.side_effect = InvalidGitRepositoryError("Not a git repo")
         
         with pytest.raises(NotAGitProjectError):
             GitService()
@@ -95,23 +109,17 @@ class TestGitServiceInitialization:
 class TestGitServiceOperations:
     """Test GitService operations with mocked git."""
     
-    @patch('commitizen_mcp_connector.git_service.is_git_project')
-    @patch('commitizen_mcp_connector.git_service.os.chdir')
-    @patch('commitizen_mcp_connector.git_service.os.getcwd')
-    def setup_method(self, method, mock_getcwd, mock_chdir, mock_is_git):
+    @patch('commitizen_mcp_connector.gitpython_service.Repo')
+    def setup_method(self, method, mock_repo):
         """Set up test with mocked git repository."""
-        mock_getcwd.return_value = "/current"
-        mock_is_git.return_value = True
+        # Mock successful repo initialization
+        mock_repo.return_value.git_dir = ".git"
+        mock_repo.return_value.index.diff.return_value = []  # No staged files
+        mock_repo.return_value.index.entries = {}  # No index entries
         self.service = GitService()
     
-    @patch('commitizen_mcp_connector.git_service.is_staging_clean')
-    @patch('commitizen_mcp_connector.git_service.os.chdir')
-    @patch('commitizen_mcp_connector.git_service.os.getcwd')
-    def test_preview_commit_no_staged_files(self, mock_getcwd, mock_chdir, mock_staging_clean):
+    def test_preview_commit_no_staged_files(self):
         """Test preview when no files are staged."""
-        mock_getcwd.return_value = "/current"
-        mock_staging_clean.return_value = True
-        
         result = self.service.preview_commit("feat: test message")
         assert result["success"] is False
         assert "No staged changes" in result["error"]

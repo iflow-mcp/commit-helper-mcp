@@ -401,10 +401,16 @@ class CommitzenService:
         Returns:
             Dict containing repository status or error info
         """
+        # Get repository path for error responses
+        repo_path = None
+        if self.git_service:
+            repo_path = str(self.git_service.repo_path)
+        
         if not self.git_enabled:
             return {
                 "error": "Git operations not available - not in a git repository",
-                "git_enabled": False
+                "git_enabled": False,
+                "repository_path": repo_path
             }
         
         try:
@@ -417,5 +423,10 @@ class CommitzenService:
             return {
                 "error": str(e),
                 "git_enabled": True,
-                "implementation": self.git_implementation
+                "implementation": self.git_implementation,
+                "repository_path": repo_path,
+                "staged_files": [],
+                "staged_files_count": 0,
+                "staging_clean": True,
+                "is_git_repository": True
             }

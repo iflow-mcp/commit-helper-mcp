@@ -74,15 +74,27 @@ class GitPythonService:
             # Check if index differs from HEAD (has staged changes)
             return len(self.repo.index.diff("HEAD")) == 0
         except Exception:
-            return True  # Assume clean on error
+            # If HEAD doesn't exist (new repo), check if index has entries
+            try:
+                # In a new repository, if index has entries, it's not clean
+                return len(self.repo.index.entries) == 0
+            except Exception:
+                return True  # Assume clean on error
     
     def get_staged_files(self) -> List[str]:
         """Enhanced staged files detection using GitPython."""
         try:
+            # Try to diff against HEAD first
             return [item.a_path for item in self.repo.index.diff("HEAD")]
         except Exception as e:
             logger.warning(f"Could not get staged files: {e}")
-            return []
+            # If HEAD doesn't exist (new repo), check index entries directly
+            try:
+                # In a new repository, all index entries are staged files
+                return [item[0] for item in self.repo.index.entries.keys()]
+            except Exception as e2:
+                logger.warning(f"Could not get index entries: {e2}")
+                return []
     
     def get_unstaged_files(self) -> List[str]:
         """Get list of unstaged files (not available in commitizen.git)."""
@@ -112,8 +124,13 @@ class GitPythonService:
                 current_branch = self.repo.active_branch.name
                 branch_commit = self.repo.active_branch.commit
             except Exception:
-                current_branch = "HEAD (detached)"
-                branch_commit = self.repo.head.commit
+                try:
+                    current_branch = "HEAD (detached)"
+                    branch_commit = self.repo.head.commit
+                except Exception:
+                    # New repository with no commits
+                    current_branch = "main (no commits)"
+                    branch_commit = None
             
             # Get recent commits with rich information
             recent_commits = []
@@ -160,11 +177,11 @@ class GitPythonService:
                 "untracked_files_count": len(untracked_files),
                 "current_branch": current_branch,
                 "head_commit": {
-                    "sha": branch_commit.hexsha[:8],
-                    "message": branch_commit.summary,
-                    "author": branch_commit.author.name,
-                    "committed_date": branch_commit.committed_datetime.isoformat()
-                },
+                    "sha": branch_commit.hexsha[:8] if branch_commit else None,
+                    "message": branch_commit.summary if branch_commit else None,
+                    "author": branch_commit.author.name if branch_commit else None,
+                    "committed_date": branch_commit.committed_datetime.isoformat() if branch_commit else None
+                } if branch_commit else None,
                 "recent_commits": recent_commits,
                 "repository_stats": {
                     "total_commits": total_commits,
@@ -177,7 +194,7 @@ class GitPythonService:
             logger.error(f"Failed to get repository status: {e}")
             raise GitOperationError(f"Repository status check failed: {e}")
     
-    def preview_commit(self, message: str, **kwargs) -> Dict[str, Any]:
+    def preview_commit(self, message: str, sign_off: bool = True, **kwargs) -> Dict[str, Any]:
         """Enhanced commit preview using GitPython's diff capabilities."""
         try:
             status = self.get_repository_status()
@@ -192,7 +209,12 @@ class GitPythonService:
                 }
             
             # Get detailed diff information
-            staged_diff = self.repo.index.diff("HEAD")
+            try:
+                staged_diff = self.repo.index.diff("HEAD")
+            except Exception as e:
+                # Handle case where HEAD doesn't exist (new repo)
+                logger.warning(f"Could not get diff against HEAD: {e}")
+                staged_diff = []
             changes_detail = []
             total_insertions = 0
             total_deletions = 0
@@ -261,7 +283,7 @@ class GitPythonService:
         committer_name: Optional[str] = None,
         committer_email: Optional[str] = None,
         commit_date: Optional[datetime] = None,
-        sign_off: bool = False,
+        sign_off: bool = True,
         **kwargs
     ) -> Dict[str, Any]:
         """Replace commitizen.git.commit() with enhanced GitPython implementation."""

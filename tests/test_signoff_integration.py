@@ -90,6 +90,11 @@ class TestSignoffIntegration:
         """Test that execute_git_commit with default signoff=True produces signoff in commit message"""
         repo_path = isolated_git_repo
         
+        # Create and stage a new file for this test
+        test_file = repo_path / 'test_default_signoff.txt'
+        test_file.write_text('test content for default signoff')
+        subprocess.run(['git', 'add', 'test_default_signoff.txt'], cwd=repo_path, check=True)
+        
         # Execute commit with default signoff (should be True)
         result = execute_git_commit(
             message="feat: test commit with default signoff",
@@ -121,6 +126,11 @@ class TestSignoffIntegration:
         """Test that execute_git_commit with explicit sign_off=True produces signoff"""
         repo_path = isolated_git_repo
         
+        # Create and stage a new file for this test
+        test_file = repo_path / 'test_explicit_signoff.txt'
+        test_file.write_text('test content for explicit signoff')
+        subprocess.run(['git', 'add', 'test_explicit_signoff.txt'], cwd=repo_path, check=True)
+        
         # Execute commit with explicit signoff=True
         result = execute_git_commit(
             message="fix: test commit with explicit signoff true",
@@ -150,6 +160,11 @@ class TestSignoffIntegration:
     def test_execute_git_commit_with_signoff_false(self, isolated_git_repo):
         """Test that execute_git_commit with sign_off=False does NOT produce signoff"""
         repo_path = isolated_git_repo
+        
+        # Create and stage a new file for this test
+        test_file = repo_path / 'test_no_signoff.txt'
+        test_file.write_text('test content without signoff')
+        subprocess.run(['git', 'add', 'test_no_signoff.txt'], cwd=repo_path, check=True)
         
         # Execute commit with explicit signoff=False
         result = execute_git_commit(

@@ -19,7 +19,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from commitizen_mcp_connector.commitizen_service import CommitzenService
-from commitizen_mcp_connector.git_service import GitService
+from commitizen_mcp_connector.gitpython_service import GitPythonService as GitService
 
 
 class TestMCPServerProblemDemonstration:

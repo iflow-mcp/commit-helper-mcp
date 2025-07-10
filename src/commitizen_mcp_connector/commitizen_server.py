@@ -390,6 +390,67 @@ def get_git_implementation_info() -> Dict[str, Any]:
         }
 
 
+@mcp.tool()
+def get_enhanced_git_status(repo_path: str) -> Dict[str, Any]:
+    """
+    Get enhanced git repository status with detailed information.
+    
+    Uses GitPython features when available for richer information:
+    - Detailed file status (staged, unstaged, untracked)
+    - Recent commit history with statistics
+    - Repository analytics (total commits, branches, tags)
+    - Current branch and HEAD information
+    
+    Args:
+        repo_path: Path to git repository
+        
+    Returns:
+        Dict containing enhanced repository status
+    """
+    try:
+        # Initialize service with specific repository
+        try:
+            target_service = CommitzenService(repo_path=repo_path)
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Failed to initialize service for repository '{repo_path}': {e}",
+                "repository_path": repo_path
+            }
+        
+        if not target_service.git_enabled:
+            return {
+                "success": False,
+                "error": "Git operations not available - not in a git repository",
+                "repository_path": repo_path
+            }
+        
+        status = target_service.get_repository_status()
+        
+        if "error" in status:
+            return {
+                "success": False,
+                "error": status["error"],
+                "repository_path": repo_path
+            }
+        
+        status["enhanced_features_used"] = True
+        status["implementation"] = target_service.git_implementation
+        
+        return {
+            "success": True,
+            "repository_status": status,
+            "repository_path": repo_path
+        }
+    except Exception as e:
+        logger.error(f"Failed to get enhanced git status: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "repository_path": repo_path
+        }
+
+
 # Git Operations MCP Tools
 
 @mcp.tool()
