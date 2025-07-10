@@ -144,6 +144,7 @@ class GitService:
         Raises:
             NotAGitProjectError: If not a git repository
         """
+        original_cwd = None
         try:
             # Change to repository directory for validation
             original_cwd = os.getcwd()
@@ -157,8 +158,9 @@ class GitService:
                 raise
             raise NotAGitProjectError(f"Repository validation failed: {e}")
         finally:
-            # Restore original directory
-            os.chdir(original_cwd)
+            # Restore original directory if it was set
+            if original_cwd is not None:
+                os.chdir(original_cwd)
     
     def _get_config(self) -> BaseConfig:
         """
