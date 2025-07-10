@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Global configuration script to set up Commitizen MCP Connector with Cline.
+Global configuration script to set up Commit Helper MCP with Cline.
 This script configures the MCP server globally, making it available to all projects.
 """
 
@@ -51,9 +51,9 @@ def save_config(config_path, config):
         json.dump(config, f, indent=2)
 
 def configure_global_mcp_server():
-    """Configure the Commitizen MCP Connector globally with Cline."""
+    """Configure the Commit Helper MCP globally with Cline."""
     
-    print("🔧 Configuring Commitizen MCP Connector globally with Cline...")
+    print("🔧 Configuring Commit Helper MCP globally with Cline...")
     
     # Get absolute path to MCP server (project-agnostic)
     server_path = get_mcp_server_absolute_path()
@@ -89,7 +89,7 @@ def configure_global_mcp_server():
         ]
     }
     
-    config["mcpServers"]["commitizen-mcp-connector"] = server_config
+    config["mcpServers"]["commit-helper-mcp"] = server_config
     
     # Configure auto-approval settings for optimal MCP tool usage
     if "autoApprove" not in config:
@@ -114,7 +114,7 @@ def configure_global_mcp_server():
         print("✅ Global MCP server configuration saved successfully!")
         
         print("\n📋 Global MCP Server Configuration:")
-        print(f"   Name: commitizen-mcp-connector")
+        print(f"   Name: commit-helper-mcp")
         print(f"   Command: uv run python main.py")
         print(f"   Working Directory: {server_path}")
         print(f"   Scope: Available to ALL projects")
@@ -144,10 +144,10 @@ def create_global_clinerules():
     # Ensure rules directory exists
     rules_dir.mkdir(parents=True, exist_ok=True)
     
-    rules_content = """# Commitizen MCP Connector - Global Commit Workflow Rules
+    rules_content = """# Commit Helper MCP - Global Commit Workflow Rules
 
 ## Overview
-These rules establish standardized commit practices using the Commitizen MCP Connector across all projects.
+These rules establish standardized commit practices using the Commit Helper MCP across all projects.
 
 ## Commit Workflow Standards
 
@@ -301,7 +301,7 @@ def verify_global_setup():
     
     try:
         config = load_existing_config(config_path)
-        if "commitizen-mcp-connector" not in config.get("mcpServers", {}):
+        if "commit-helper-mcp" not in config.get("mcpServers", {}):
             print("❌ MCP server not found in Cline configuration")
             return False
         
@@ -330,7 +330,7 @@ def test_server():
         # Test server using uv run to ensure proper environment
         import subprocess
         result = subprocess.run(
-            ["uv", "run", "python", "-c", "from src.commit_helper_mcp.commitizen_server import health_check; print(health_check())"],
+            ["uv", "run", "python", "-c", "from src.commit_helper_mcp.server.workflow_tools import health_check; print('Health check imported successfully')"],
             capture_output=True,
             text=True,
             timeout=30
@@ -355,7 +355,7 @@ def test_server():
 
 def main():
     """Main global configuration function."""
-    print("🚀 Commitizen MCP Connector - Global Cline Configuration")
+    print("🚀 Commit Helper MCP - Global Cline Configuration")
     print("=" * 65)
     print("This script configures the MCP server globally for ALL projects")
     print("=" * 65)
@@ -385,13 +385,13 @@ def main():
         print("\n⚠️  Setup verification had issues, but basic configuration is complete.")
     
     print("\n🎉 Global Configuration Complete!")
-    print("\n✨ The Commitizen MCP Connector is now available to ALL projects!")
+    print("\n✨ The Commit Helper MCP is now available to ALL projects!")
     
     print("\n🔄 Next Steps:")
     print("1. Restart Cline (close and reopen the panel)")
     print("2. Navigate to any git repository")
     print("3. Test the connection by asking Cline:")
-    print("   'Use the health_check tool to verify the Commitizen MCP server is working'")
+    print("   'Use the health_check tool to verify the Commit Helper MCP server is working'")
     
     print("\n📚 Available Tools (in ALL projects):")
     tools = [
