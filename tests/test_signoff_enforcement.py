@@ -25,7 +25,7 @@ from commit_helper_mcp.commitizen_server import (
     commit_workflow_step
 )
 from commit_helper_mcp.commitizen_service import CommitzenService
-from commit_helper_mcp.gitpython_service import GitPythonService as GitService
+from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitService
 
 
 class TestSignoffDefaults:

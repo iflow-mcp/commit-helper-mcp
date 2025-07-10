@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from commitizen.exceptions import NotAGitProjectError
 
-from commit_helper_mcp.gitpython_service import (
-    GitPythonService as GitService, 
+from commit_helper_mcp.services.gitpython_core import (
+    GitPythonCore as GitService, 
     GitOperationError,
     NotAGitProjectError
 )
@@ -24,14 +24,14 @@ from commit_helper_mcp.gitpython_service import (
 def sanitize_commit_message(message: str) -> str:
     """Wrapper for GitPythonService._sanitize_commit_message"""
     # Create a mock service to test the sanitization function
-    with patch('commit_helper_mcp.gitpython_service.Repo'):
+    with patch('commit_helper_mcp.services.gitpython_core.Repo'):
         service = GitService()
         return service._sanitize_commit_message(message)
 
 def validate_file_path(file_path: str, repo_root) -> str:
     """Wrapper for GitPythonService._validate_file_path"""
     # Create a mock service to test the validation function
-    with patch('commit_helper_mcp.gitpython_service.Repo'):
+    with patch('commit_helper_mcp.services.gitpython_core.Repo'):
         service = GitService(repo_root)
         return service._validate_file_path(file_path)
 
@@ -85,7 +85,7 @@ class TestSecurityFunctions:
 class TestGitServiceInitialization:
     """Test GitService initialization and validation."""
     
-    @patch('commit_helper_mcp.gitpython_service.Repo')
+    @patch('commit_helper_mcp.services.gitpython_core.Repo')
     def test_init_valid_repo(self, mock_repo):
         """Test initialization in valid git repository."""
         # Mock successful repo initialization
@@ -95,7 +95,7 @@ class TestGitServiceInitialization:
         assert service.repo_path is not None
         assert service.repo is not None
     
-    @patch('commit_helper_mcp.gitpython_service.Repo')
+    @patch('commit_helper_mcp.services.gitpython_core.Repo')
     def test_init_invalid_repo(self, mock_repo):
         """Test initialization in non-git directory."""
         # Mock InvalidGitRepositoryError
@@ -109,7 +109,7 @@ class TestGitServiceInitialization:
 class TestGitServiceOperations:
     """Test GitService operations with mocked git."""
     
-    @patch('commit_helper_mcp.gitpython_service.Repo')
+    @patch('commit_helper_mcp.services.gitpython_core.Repo')
     def setup_method(self, method, mock_repo):
         """Set up test with mocked git repository."""
         # Mock successful repo initialization

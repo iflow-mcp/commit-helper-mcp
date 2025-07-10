@@ -15,7 +15,7 @@ class TestGitPythonAvailability:
     
     def test_gitpython_import_detection(self):
         """Test detection of GitPython availability."""
-        from commit_helper_mcp.gitpython_service import GITPYTHON_AVAILABLE
+        from commit_helper_mcp.services.gitpython_core import GITPYTHON_AVAILABLE
         
         # GitPython should be available in our environment
         assert GITPYTHON_AVAILABLE is True
@@ -28,7 +28,7 @@ class TestGitPythonAvailability:
     
     def test_gitpython_service_initialization(self):
         """Test GitPython service initializes correctly."""
-        from commit_helper_mcp.gitpython_service import GitPythonService, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")
@@ -45,7 +45,7 @@ class TestGitPythonAvailability:
     def test_gitpython_not_available_handling(self):
         """Test handling when GitPython is not available."""
         with patch('commit_helper_mcp.gitpython_service.GITPYTHON_AVAILABLE', False):
-            from commit_helper_mcp.gitpython_service import GitPythonService
+            from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService
             
             with pytest.raises(ImportError, match="GitPython is not available"):
                 GitPythonService()
@@ -371,7 +371,7 @@ class TestErrorHandling:
     
     def test_invalid_repository_handling(self):
         """Test handling of invalid repositories."""
-        from commit_helper_mcp.gitpython_service import GitPythonService, NotAGitProjectError, GITPYTHON_AVAILABLE
+        from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService, NotAGitProjectError, GITPYTHON_AVAILABLE
         
         if not GITPYTHON_AVAILABLE:
             pytest.skip("GitPython not available")

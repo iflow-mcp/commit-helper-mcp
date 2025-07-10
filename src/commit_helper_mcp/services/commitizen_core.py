@@ -1,7 +1,11 @@
 """
-Commitizen Service
+Pure Commitizen operations without git dependencies.
 
-Service class that wraps Commitizen's internal APIs for direct integration.
+This service handles all Commitizen-specific functionality including:
+- Plugin management and configuration
+- Message generation and validation
+- Schema and example retrieval
+- Commit type extraction
 """
 
 import logging
@@ -9,26 +13,23 @@ from typing import Dict, List, Any, Optional
 
 from commitizen import factory
 from commitizen.config import BaseConfig
-from commitizen.exceptions import CommitizenException, NotAGitProjectError
+from commitizen.exceptions import CommitizenException
 
-from .plugin_adapters import PluginAdapterFactory, PluginAdapter
-from .gitpython_service import GitPythonService, GITPYTHON_AVAILABLE, NotAGitProjectError as GitPythonNotAGitProjectError
+from ..plugin_adapters import PluginAdapterFactory, PluginAdapter
 
 
 logger = logging.getLogger(__name__)
 
 
-class CommitzenService:
-    """Service class for direct Commitizen API integration."""
+class CommitzenCore:
+    """Pure Commitizen operations without git dependencies."""
     
     def __init__(self, repo_path: Optional[str] = None):
         """
-        Initialize the service with BaseConfig and committer factory.
+        Initialize Commitizen configuration and plugin adapter.
         
         Args:
-            repo_path: Optional path to git repository. If not provided, will check
-                      COMMITIZEN_REPO_PATH environment variable, then fall back to
-                      current working directory.
+            repo_path: Optional path to repository for config detection
         """
         try:
             self.config = BaseConfig()
@@ -38,48 +39,11 @@ class CommitzenService:
             plugin_name = self.committer.__class__.__name__
             self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
             
-            # Determine repository path with priority:
-            # 1. Explicit repo_path parameter
-            # 2. COMMITIZEN_REPO_PATH environment variable
-            # 3. Current working directory (default behavior)
-            target_repo_path = repo_path
-            if not target_repo_path:
-                import os
-                target_repo_path = os.environ.get("COMMITIZEN_REPO_PATH")
-            
-            # Initialize GitPython service with error handling
-            try:
-                if not GITPYTHON_AVAILABLE:
-                    raise ImportError("GitPython is not available")
-                
-                self.git_service = GitPythonService(repo_path=target_repo_path)
-                self.git_enabled = True
-                self.git_implementation = "GitPython"
-                logger.info(f"GitPython service initialized successfully for: {self.git_service.repo_path}")
-            except (GitPythonNotAGitProjectError, NotAGitProjectError):
-                self.git_service = None
-                self.git_enabled = False
-                self.git_implementation = None
-                logger.info("Git service disabled - not in a git repository")
-            except ImportError as e:
-                self.git_service = None
-                self.git_enabled = False
-                self.git_implementation = None
-                logger.warning(f"GitPython not available: {e}")
-            except Exception as e:
-                self.git_service = None
-                self.git_enabled = False
-                self.git_implementation = None
-                logger.warning(f"Git service initialization failed: {e}")
-            
-            logger.info(f"Initialized CommitzenService with plugin: {plugin_name}")
+            logger.info(f"Initialized CommitzenCore with plugin: {plugin_name}")
             logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
-            logger.info(f"Git operations enabled: {self.git_enabled}")
-            if target_repo_path:
-                logger.info(f"Target repository: {target_repo_path}")
         except Exception as e:
-            logger.error(f"Failed to initialize CommitzenService: {e}")
-            raise RuntimeError(f"Service initialization failed: {e}")
+            logger.error(f"Failed to initialize CommitzenCore: {e}")
+            raise RuntimeError(f"CommitzenCore initialization failed: {e}")
     
     def refresh_config(self) -> None:
         """Reload configuration if it changes."""
@@ -267,166 +231,3 @@ class CommitzenService:
         except Exception as e:
             logger.error(f"Failed to get commit types: {e}")
             raise RuntimeError(f"Failed to extract commit types: {e}")
-    
-    def preview_commit_operation(
-        self, 
-        message: str, 
-        sign_off: bool = True,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Preview git commit operation with message validation.
-        
-        Combines Commitizen message validation with git preview.
-        
-        Args:
-            message: Commit message to preview
-            sign_off: Whether to add sign-off to commit (default: True)
-            **kwargs: Additional commit options
-            
-        Returns:
-            Dict containing preview results and validation status
-        """
-        if not self.git_enabled:
-            return {
-                "error": "Git operations not available - not in a git repository",
-                "git_enabled": False,
-                "message": message
-            }
-        
-        try:
-            # Validate message using existing Commitizen validation
-            is_valid = self.validate_message(message)
-            
-            # Get git preview
-            git_preview = self.git_service.preview_commit(message, sign_off=sign_off, **kwargs)
-            
-            return {
-                "message": message,
-                "is_valid": is_valid,
-                "git_preview": git_preview,
-                "git_enabled": True
-            }
-            
-        except Exception as e:
-            logger.error(f"Failed to preview commit operation: {e}")
-            return {
-                "error": str(e),
-                "message": message,
-                "git_enabled": True
-            }
-    
-    def execute_commit_operation(
-        self, 
-        message: str, 
-        force_execute: bool = False,
-        sign_off: bool = True,
-        **kwargs
-    ) -> Dict[str, Any]:
-        """
-        Execute git commit with full validation pipeline.
-        
-        Combines message validation, safety checks, and execution.
-        
-        Args:
-            message: Commit message
-            force_execute: Must be True for actual execution
-            sign_off: Whether to add sign-off to commit (default: True)
-            **kwargs: Additional commit options
-            
-        Returns:
-            Dict containing execution results
-        """
-        if not self.git_enabled:
-            return {
-                "error": "Git operations not available - not in a git repository",
-                "success": False,
-                "git_enabled": False
-            }
-        
-        try:
-            # Validate message format first
-            is_valid = self.validate_message(message)
-            if not is_valid:
-                return {
-                    "error": "Invalid commit message format",
-                    "success": False,
-                    "message": message,
-                    "is_valid": False,
-                    "git_enabled": True
-                }
-            
-            # Execute commit with safety checks
-            result = self.git_service.execute_commit(
-                message=message,
-                force_execute=force_execute,
-                sign_off=sign_off,
-                **kwargs
-            )
-            
-            # Add validation info to result
-            result["is_valid"] = is_valid
-            result["git_enabled"] = True
-            
-            return result
-            
-        except Exception as e:
-            logger.error(f"Failed to execute commit operation: {e}")
-            return {
-                "error": str(e),
-                "success": False,
-                "message": message,
-                "git_enabled": True
-            }
-    
-    def get_git_implementation_info(self) -> Dict[str, Any]:
-        """Get information about the current git implementation."""
-        return {
-            "git_enabled": self.git_enabled,
-            "implementation": self.git_implementation,
-            "enhanced_features": self.git_enabled,  # GitPython always has enhanced features
-            "features": {
-                "basic_operations": self.git_enabled,
-                "enhanced_status": self.git_enabled,
-                "detailed_diffs": self.git_enabled,
-                "commit_statistics": self.git_enabled,
-                "repository_analytics": self.git_enabled
-            }
-        }
-    
-    def get_repository_status(self) -> Dict[str, Any]:
-        """
-        Get git repository status if available.
-        
-        Returns:
-            Dict containing repository status or error info
-        """
-        # Get repository path for error responses
-        repo_path = None
-        if self.git_service:
-            repo_path = str(self.git_service.repo_path)
-        
-        if not self.git_enabled:
-            return {
-                "error": "Git operations not available - not in a git repository",
-                "git_enabled": False,
-                "repository_path": repo_path
-            }
-        
-        try:
-            status = self.git_service.get_repository_status()
-            status["git_enabled"] = True
-            status["implementation"] = self.git_implementation
-            return status
-        except Exception as e:
-            logger.error(f"Failed to get repository status: {e}")
-            return {
-                "error": str(e),
-                "git_enabled": True,
-                "implementation": self.git_implementation,
-                "repository_path": repo_path,
-                "staged_files": [],
-                "staged_files_count": 0,
-                "staging_clean": True,
-                "is_git_repository": True
-            }

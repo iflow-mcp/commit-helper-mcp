@@ -18,14 +18,14 @@ def test_gitpython_import():
 
 def test_gitpython_availability_flag():
     """Test GitPython availability flag."""
-    from commit_helper_mcp.gitpython_service import GITPYTHON_AVAILABLE
+    from commit_helper_mcp.services.gitpython_core import GITPYTHON_AVAILABLE
     assert GITPYTHON_AVAILABLE is True, "GitPython should be available"
     print("✅ GitPython availability flag is True")
 
 @patch('git.Repo')
 def test_gitpython_service_initialization(mock_repo_class):
     """Test GitPython service initialization."""
-    from commit_helper_mcp.gitpython_service import GitPythonService
+    from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService
     
     # Mock successful repository initialization
     mock_repo = MagicMock()
@@ -39,17 +39,17 @@ def test_gitpython_service_initialization(mock_repo_class):
 
 def test_gitpython_service_import_error_handling():
     """Test GitPython service handles import errors gracefully."""
-    from commit_helper_mcp.gitpython_service import GitPythonService
+    from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService
     
     # Test with GitPython available (should work)
-    with patch('commit_helper_mcp.gitpython_service.GITPYTHON_AVAILABLE', True):
+    with patch('commit_helper_mcp.services.gitpython_core.GITPYTHON_AVAILABLE', True):
         with patch('git.Repo') as mock_repo:
             mock_repo.return_value = MagicMock()
             service = GitPythonService()
             assert service is not None
     
     # Test with GitPython unavailable (should raise ImportError)
-    with patch('commit_helper_mcp.gitpython_service.GITPYTHON_AVAILABLE', False):
+    with patch('commit_helper_mcp.services.gitpython_core.GITPYTHON_AVAILABLE', False):
         with pytest.raises(ImportError, match="GitPython is not available"):
             GitPythonService()
     
@@ -69,7 +69,7 @@ def test_git_features_detection():
 
 def test_git_service():
     """Test GitPython service directly."""
-    from commit_helper_mcp.gitpython_service import GitPythonService
+    from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService
     
     # Mock GitPython repository
     with patch('git.Repo') as mock_repo_class:
@@ -88,7 +88,7 @@ def test_git_service():
 @patch('git.Repo')
 def test_gitpython_enhanced_features(mock_repo_class):
     """Test GitPython enhanced features availability."""
-    from commit_helper_mcp.gitpython_service import GitPythonService
+    from commit_helper_mcp.services.gitpython_core import GitPythonCore as GitPythonService
     
     # Mock GitPython repository
     mock_repo = MagicMock()

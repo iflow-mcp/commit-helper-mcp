@@ -6,7 +6,7 @@ Common utilities and FastMCP initialization for the Commit Helper MCP Connector.
 
 import logging
 from mcp.server.fastmcp import FastMCP
-from ..commitizen_service import CommitzenService
+from ..service_facade import CommitzenService
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
