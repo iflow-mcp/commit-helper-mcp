@@ -7,7 +7,7 @@ MCP tools for git operations and repository management.
 import logging
 from typing import Dict, List, Any, Optional
 from .base_server import mcp, service
-from ..commitizen_service import CommitzenService
+from ..service_facade import CommitzenService
 
 logger = logging.getLogger(__name__)
 

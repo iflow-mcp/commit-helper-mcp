@@ -36,7 +36,7 @@ class NotAGitProjectError(Exception):
     """Custom exception for non-git directories."""
     pass
 
-class GitPythonService:
+class GitPythonCore:
     """
     Pure GitPython implementation replacing commitizen.git functionality.
     
