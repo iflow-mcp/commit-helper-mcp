@@ -1,4 +1,4 @@
-.PHONY: help install dev-install run test lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install configure-cline
+.PHONY: help install dev-install run test test-unit test-integration test-e2e test-coverage lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install configure-cline
 
 # Default target
 help:
@@ -7,6 +7,10 @@ help:
 	@echo "  dev-install     - Install development dependencies"
 	@echo "  run             - Run the main application"
 	@echo "  test            - Run tests"
+	@echo "  test-unit       - Run only unit tests"
+	@echo "  test-integration - Run only integration tests"
+	@echo "  test-e2e        - Run only end-to-end tests"
+	@echo "  test-coverage   - Run tests with coverage report"
 	@echo "  lint            - Run linting checks"
 	@echo "  format          - Format code"
 	@echo "  check           - Run all checks (lint + test)"
@@ -41,6 +45,22 @@ run:
 #   make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions
 test:
 	uv run pytest -v -x $(filter-out $@,$(MAKECMDGOALS)) $(ARGS)
+
+# Run only unit tests
+test-unit:
+	uv run pytest -v -x -m unit $(ARGS)
+
+# Run only integration tests
+test-integration:
+	uv run pytest -v -x -m integration $(ARGS)
+
+# Run only end-to-end tests
+test-e2e:
+	uv run pytest -v -x -m e2e $(ARGS)
+
+# Run tests with coverage
+test-coverage:
+	uv run pytest --cov=src/commit_helper_mcp $(ARGS)
 
 # Allow any arguments after test target to be passed through
 %:
