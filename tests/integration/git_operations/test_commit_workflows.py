@@ -19,12 +19,13 @@ class TestCommitWorkflows:
     def test_preview_commit_workflow(self, orchestrator):
         """Test complete preview workflow."""
         message = "feat: add new feature"
-        
+
         result = orchestrator.preview_commit_operation(message)
-        
-        assert result["success"] is True
+
+        assert "error" not in result
         assert result["message"] == message
-        assert "staged_files" in result
+        assert result["is_valid"] is True
+        assert "git_preview" in result
     
     def test_execute_commit_workflow(self, orchestrator):
         """Test complete execution workflow."""

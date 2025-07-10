@@ -11,7 +11,7 @@ from typing import Dict, Any
 
 @pytest.fixture
 def mock_commitizen_service():
-    """Mock CommitzenService for testing."""
+    """Mock CommitzenCore for testing."""
     service = Mock()
     service.generate_message.return_value = "feat: add new feature"
     service.validate_message.return_value = True
@@ -19,21 +19,33 @@ def mock_commitizen_service():
         {"name": "feat", "value": "feat"},
         {"name": "fix", "value": "fix"}
     ]
-    service.git_enabled = True
+    service.get_info.return_value = {
+        "plugin_name": "cz_conventional_commits",
+        "config": {"name": "cz_conventional_commits"}
+    }
     return service
 
 
 @pytest.fixture
 def mock_git_service():
-    """Mock GitService for testing."""
+    """Mock GitPythonCore for testing."""
     service = Mock()
     service.is_git_project.return_value = True
-    service.is_staging_clean.return_value = False
-    service.get_staged_files.return_value = ["test.py"]
+    service.get_repository_status.return_value = {
+        "is_git_repository": True,
+        "staged_files": ["test.py"],
+        "unstaged_files": [],
+        "untracked_files": []
+    }
     service.preview_commit.return_value = {
         "success": True,
         "staged_files": ["test.py"],
         "would_execute": True
+    }
+    service.execute_commit.return_value = {
+        "success": True,
+        "executed": True,
+        "commit_hash": "abc123"
     }
     return service
 
