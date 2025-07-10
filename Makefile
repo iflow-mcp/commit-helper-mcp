@@ -40,7 +40,7 @@ run:
 #   make test -k security
 #   make test tests/unit/services/test_gitpython_core.py::TestSecurityFunctions
 test:
-	uv run python -m pytest -v -x $(filter-out $@,$(MAKECMDGOALS)) $(ARGS)
+	uv run pytest -v -x $(filter-out $@,$(MAKECMDGOALS)) $(ARGS)
 
 # Allow any arguments after test target to be passed through
 %:

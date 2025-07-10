@@ -5,7 +5,7 @@ Tests the complete commit workflow integration between services.
 """
 
 import pytest
-from src.commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
+from commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
 
 
 class TestCommitWorkflows:

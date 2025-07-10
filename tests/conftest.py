@@ -13,10 +13,10 @@ from typing import Dict, Any, Generator
 from unittest.mock import Mock, MagicMock
 
 # Import fixtures from fixtures package
-from tests.fixtures.git_repositories import *
-from tests.fixtures.commitizen_configs import *
-from tests.fixtures.mock_services import *
-from tests.fixtures.test_data import *
+from fixtures.git_repositories import *
+from fixtures.commitizen_configs import *
+from fixtures.mock_services import *
+from fixtures.test_data import *
 
 
 @pytest.fixture(scope="session")
