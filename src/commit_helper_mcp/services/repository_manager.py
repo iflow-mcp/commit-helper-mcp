@@ -12,6 +12,7 @@ from typing import Dict, Optional, Tuple, Any
 
 from .commitizen_core import CommitzenCore
 from .gitpython_core import GitPythonCore, NotAGitProjectError
+from ..config import get_settings, RepositoryConfig
 
 
 logger = logging.getLogger(__name__)
@@ -22,7 +23,9 @@ class RepositoryManager:
     
     def __init__(self):
         """Initialize repository manager with empty cache."""
+        self.settings = get_settings()
         self._repository_cache: Dict[str, Tuple[CommitzenCore, Optional[GitPythonCore]]] = {}
+        self._repository_configs: Dict[str, RepositoryConfig] = {}
         logger.info("Initialized RepositoryManager")
     
     def resolve_repository_path(self, repo_path: Optional[str] = None) -> str:
@@ -31,7 +34,7 @@ class RepositoryManager:
         
         Priority:
         1. Explicit repo_path parameter
-        2. COMMITIZEN_REPO_PATH environment variable
+        2. Settings default_repo_path (from environment or config)
         3. Current working directory (default behavior)
         
         Args:
@@ -46,11 +49,10 @@ class RepositoryManager:
             logger.debug(f"Using explicit repo_path: {resolved_path}")
             return str(resolved_path)
         
-        # Priority 2: Environment variable
-        env_path = os.environ.get("COMMITIZEN_REPO_PATH")
-        if env_path:
-            resolved_path = Path(env_path).resolve()
-            logger.debug(f"Using COMMITIZEN_REPO_PATH: {resolved_path}")
+        # Priority 2: Settings (which includes environment variable)
+        if self.settings.default_repo_path:
+            resolved_path = Path(self.settings.default_repo_path).resolve()
+            logger.debug(f"Using default_repo_path from settings: {resolved_path}")
             return str(resolved_path)
         
         # Priority 3: Current working directory
@@ -184,6 +186,23 @@ class RepositoryManager:
         else:
             self._repository_cache.clear()
             logger.info("Cleared all repository caches")
+    
+    def get_repository_config(self, repo_path: Optional[str] = None) -> RepositoryConfig:
+        """
+        Get repository configuration, using cache if available.
+        
+        Args:
+            repo_path: Optional repository path
+            
+        Returns:
+            RepositoryConfig instance
+        """
+        resolved_path = self.resolve_repository_path(repo_path)
+        
+        if resolved_path not in self._repository_configs:
+            self._repository_configs[resolved_path] = RepositoryConfig(resolved_path)
+        
+        return self._repository_configs[resolved_path]
     
     def get_cached_repositories(self) -> Dict[str, Dict[str, Any]]:
         """

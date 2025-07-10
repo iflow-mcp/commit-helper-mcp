@@ -16,6 +16,7 @@ from commitizen.config import BaseConfig
 from commitizen.exceptions import CommitizenException
 
 from ..plugin_adapters import PluginAdapterFactory, PluginAdapter
+from ..config import get_settings, RepositoryConfig, PluginConfig
 
 
 logger = logging.getLogger(__name__)
@@ -32,15 +33,27 @@ class CommitzenCore:
             repo_path: Optional path to repository for config detection
         """
         try:
+            # Load centralized settings
+            self.settings = get_settings()
+            
+            # Load repository configuration
+            repo_path = repo_path or self.settings.default_repo_path or '.'
+            self.repo_config = RepositoryConfig(repo_path)
+            
+            # Initialize Commitizen with detected configuration
             self.config = BaseConfig()
             self.committer = factory.committer_factory(self.config)
             
-            # Initialize plugin adapter
+            # Initialize plugin configuration
             plugin_name = self.committer.__class__.__name__
+            self.plugin_config = PluginConfig(plugin_name)
+            
+            # Initialize plugin adapter
             self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
             
             logger.info(f"Initialized CommitzenCore with plugin: {plugin_name}")
             logger.info(f"Using adapter: {self.adapter.__class__.__name__}")
+            logger.info(f"Repository: {self.repo_config.repo_path}")
         except Exception as e:
             logger.error(f"Failed to initialize CommitzenCore: {e}")
             raise RuntimeError(f"CommitzenCore initialization failed: {e}")
