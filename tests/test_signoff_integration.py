@@ -19,30 +19,61 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 from commitizen_mcp_connector.commitizen_server import execute_git_commit
 
 
-class TestSignoffIntegration:
-    """Integration tests that verify signoff actually appears in commit messages"""
+@pytest.fixture
+def isolated_git_repo():
+    """Create an isolated git repository for testing"""
+    # Store original working directory and environment safely
+    try:
+        original_cwd = os.getcwd()
+    except FileNotFoundError:
+        # If current directory was deleted, use a safe fallback
+        original_cwd = Path(__file__).parent.parent.absolute()
     
-    def setup_method(self):
-        """Set up a temporary git repository for each test"""
-        self.temp_dir = tempfile.mkdtemp()
-        self.repo_path = Path(self.temp_dir)
-        
+    original_env = os.environ.copy()
+    
+    # Create temporary directory
+    temp_dir = tempfile.mkdtemp()
+    repo_path = Path(temp_dir)
+    
+    try:
         # Initialize git repository
-        subprocess.run(['git', 'init'], cwd=self.repo_path, check=True, capture_output=True)
-        
-        # Configure git user (required for commits)
-        subprocess.run(['git', 'config', 'user.name', 'Test User'], cwd=self.repo_path, check=True)
-        subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=self.repo_path, check=True)
+        subprocess.run(['git', 'init'], cwd=repo_path, check=True, capture_output=True)
+        subprocess.run(['git', 'config', 'user.name', 'Test User'], cwd=repo_path, check=True)
+        subprocess.run(['git', 'config', 'user.email', 'test@example.com'], cwd=repo_path, check=True)
         
         # Create and stage a test file
-        test_file = self.repo_path / 'test.txt'
+        test_file = repo_path / 'test.txt'
         test_file.write_text('test content')
-        subprocess.run(['git', 'add', 'test.txt'], cwd=self.repo_path, check=True)
-    
-    def teardown_method(self):
-        """Clean up temporary directory"""
-        if hasattr(self, 'temp_dir') and os.path.exists(self.temp_dir):
-            shutil.rmtree(self.temp_dir)
+        subprocess.run(['git', 'add', 'test.txt'], cwd=repo_path, check=True)
+        
+        # Verify git repository is properly set up
+        status_result = subprocess.run(['git', 'status', '--porcelain'], cwd=repo_path, capture_output=True, text=True)
+        if status_result.returncode != 0:
+            pytest.skip(f"Failed to set up git repository: {status_result.stderr}")
+        
+        yield repo_path
+        
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        pytest.skip(f"Git not available or failed to set up repository: {e}")
+    finally:
+        # Restore original environment safely
+        try:
+            os.chdir(original_cwd)
+        except (FileNotFoundError, OSError):
+            # If original directory was deleted, change to a safe directory
+            os.chdir(Path(__file__).parent.parent.absolute())
+        
+        os.environ.clear()
+        os.environ.update(original_env)
+        
+        # Clean up temporary directory
+        if os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir)
+
+
+@pytest.mark.integration
+class TestSignoffIntegration:
+    """Integration tests that verify signoff actually appears in commit messages"""
     
     def get_last_commit_message(self):
         """Get the full commit message of the last commit"""
@@ -55,12 +86,14 @@ class TestSignoffIntegration:
         )
         return result.stdout.strip()
     
-    def test_execute_git_commit_with_default_signoff(self):
+    def test_execute_git_commit_with_default_signoff(self, isolated_git_repo):
         """Test that execute_git_commit with default signoff=True produces signoff in commit message"""
+        repo_path = isolated_git_repo
+        
         # Execute commit with default signoff (should be True)
         result = execute_git_commit(
             message="feat: test commit with default signoff",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             force_execute=True
         )
         
@@ -71,18 +104,27 @@ class TestSignoffIntegration:
         assert result['executed'] is True
         
         # Get the actual commit message
-        commit_message = self.get_last_commit_message()
+        commit_result = subprocess.run(
+            ['git', 'log', '-1', '--pretty=format:%B'],
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        commit_message = commit_result.stdout.strip()
         
         # Verify the commit message contains signoff
         assert 'Signed-off-by: Test User <test@example.com>' in commit_message
         assert commit_message.startswith('feat: test commit with default signoff')
     
-    def test_execute_git_commit_with_explicit_signoff_true(self):
+    def test_execute_git_commit_with_explicit_signoff_true(self, isolated_git_repo):
         """Test that execute_git_commit with explicit sign_off=True produces signoff"""
+        repo_path = isolated_git_repo
+        
         # Execute commit with explicit signoff=True
         result = execute_git_commit(
             message="fix: test commit with explicit signoff true",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             sign_off=True,
             force_execute=True
         )
@@ -92,18 +134,27 @@ class TestSignoffIntegration:
         assert result['executed'] is True
         
         # Get the actual commit message
-        commit_message = self.get_last_commit_message()
+        commit_result = subprocess.run(
+            ['git', 'log', '-1', '--pretty=format:%B'],
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        commit_message = commit_result.stdout.strip()
         
         # Verify the commit message contains signoff
         assert 'Signed-off-by: Test User <test@example.com>' in commit_message
         assert commit_message.startswith('fix: test commit with explicit signoff true')
     
-    def test_execute_git_commit_with_signoff_false(self):
+    def test_execute_git_commit_with_signoff_false(self, isolated_git_repo):
         """Test that execute_git_commit with sign_off=False does NOT produce signoff"""
+        repo_path = isolated_git_repo
+        
         # Execute commit with explicit signoff=False
         result = execute_git_commit(
             message="docs: test commit without signoff",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             sign_off=False,
             force_execute=True
         )
@@ -113,45 +164,54 @@ class TestSignoffIntegration:
         assert result['executed'] is True
         
         # Get the actual commit message
-        commit_message = self.get_last_commit_message()
+        commit_result = subprocess.run(
+            ['git', 'log', '-1', '--pretty=format:%B'],
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        commit_message = commit_result.stdout.strip()
         
         # Verify the commit message does NOT contain signoff
         assert 'Signed-off-by:' not in commit_message
         assert commit_message.strip() == 'docs: test commit without signoff'
     
-    def test_multiple_commits_with_different_signoff_settings(self):
+    def test_multiple_commits_with_different_signoff_settings(self, isolated_git_repo):
         """Test multiple commits with different signoff settings"""
+        repo_path = isolated_git_repo
+        
         # First commit with signoff (default)
         result1 = execute_git_commit(
             message="feat: first commit with signoff",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             force_execute=True
         )
         assert result1['success'] is True
         
         # Create and stage another file
-        test_file2 = self.repo_path / 'test2.txt'
+        test_file2 = repo_path / 'test2.txt'
         test_file2.write_text('test content 2')
-        subprocess.run(['git', 'add', 'test2.txt'], cwd=self.repo_path, check=True)
+        subprocess.run(['git', 'add', 'test2.txt'], cwd=repo_path, check=True)
         
         # Second commit without signoff
         result2 = execute_git_commit(
             message="fix: second commit without signoff",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             sign_off=False,
             force_execute=True
         )
         assert result2['success'] is True
         
         # Create and stage another file
-        test_file3 = self.repo_path / 'test3.txt'
+        test_file3 = repo_path / 'test3.txt'
         test_file3.write_text('test content 3')
-        subprocess.run(['git', 'add', 'test3.txt'], cwd=self.repo_path, check=True)
+        subprocess.run(['git', 'add', 'test3.txt'], cwd=repo_path, check=True)
         
         # Third commit with explicit signoff
         result3 = execute_git_commit(
             message="docs: third commit with explicit signoff",
-            repo_path=str(self.repo_path),
+            repo_path=str(repo_path),
             sign_off=True,
             force_execute=True
         )
@@ -162,7 +222,7 @@ class TestSignoffIntegration:
         # Get the most recent commit (third commit)
         result3_msg = subprocess.run(
             ['git', 'log', '-1', '--pretty=format:%B'],
-            cwd=self.repo_path,
+            cwd=repo_path,
             capture_output=True,
             text=True,
             check=True
@@ -175,7 +235,7 @@ class TestSignoffIntegration:
         # Get the second commit
         result2_msg = subprocess.run(
             ['git', 'log', '--skip=1', '-1', '--pretty=format:%B'],
-            cwd=self.repo_path,
+            cwd=repo_path,
             capture_output=True,
             text=True,
             check=True
@@ -188,7 +248,7 @@ class TestSignoffIntegration:
         # Get the first commit
         result1_msg = subprocess.run(
             ['git', 'log', '--skip=2', '-1', '--pretty=format:%B'],
-            cwd=self.repo_path,
+            cwd=repo_path,
             capture_output=True,
             text=True,
             check=True
