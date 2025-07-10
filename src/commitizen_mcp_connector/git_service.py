@@ -240,12 +240,13 @@ class GitService:
         finally:
             os.chdir(original_cwd)
     
-    def preview_commit(self, message: str, **kwargs) -> Dict[str, Any]:
+    def preview_commit(self, message: str, sign_off: bool = True, **kwargs) -> Dict[str, Any]:
         """
         Preview a commit operation without executing it.
         
         Args:
             message: Commit message
+            sign_off: Whether to add sign-off to commit (default: True)
             **kwargs: Additional commit options (author, committer_date, etc.)
             
         Returns:
@@ -291,13 +292,14 @@ class GitService:
         finally:
             os.chdir(original_cwd)
     
-    def execute_commit(self, message: str, force_execute: bool = False, **kwargs) -> Dict[str, Any]:
+    def execute_commit(self, message: str, force_execute: bool = False, sign_off: bool = True, **kwargs) -> Dict[str, Any]:
         """
         Execute a commit operation with safety checks and security validation.
         
         Args:
             message: Commit message
             force_execute: Must be True to actually execute the commit
+            sign_off: Whether to add sign-off to commit (default: True)
             **kwargs: Additional commit options (committer_date, etc.)
             
         Returns:
@@ -339,6 +341,14 @@ class GitService:
             
             # Execute the commit using Commitizen's commit function
             commit_args = kwargs.get('args', '')
+            
+            # Add signoff flag if requested
+            if sign_off:
+                if commit_args:
+                    commit_args += ' --signoff'
+                else:
+                    commit_args = '--signoff'
+            
             committer_date = kwargs.get('committer_date', None)
             
             # The commit function returns a Command object that's already executed

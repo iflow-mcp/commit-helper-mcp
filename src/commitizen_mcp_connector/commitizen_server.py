@@ -433,7 +433,7 @@ def preview_git_commit(
     message: str,
     repo_path: str,
     stage_all: bool = False,
-    sign_off: bool = False
+    sign_off: bool = True
 ) -> Dict[str, Any]:
     """
     Preview git commit operation without executing (dry-run mode).
@@ -442,7 +442,7 @@ def preview_git_commit(
         message: Commit message to preview
         repo_path: Path to git repository
         stage_all: Whether to stage all changes before commit (not implemented yet)
-        sign_off: Whether to add sign-off to commit (not implemented yet)
+        sign_off: Whether to add sign-off to commit (default: True)
         
     Returns:
         Dict containing:
@@ -516,7 +516,7 @@ def execute_git_commit(
     message: str,
     repo_path: str,
     stage_all: bool = False,
-    sign_off: bool = False,
+    sign_off: bool = True,
     force_execute: bool = False
 ) -> Dict[str, Any]:
     """
@@ -528,7 +528,7 @@ def execute_git_commit(
         message: Commit message to use
         repo_path: Path to git repository
         stage_all: Whether to stage all changes before commit (not implemented yet)
-        sign_off: Whether to add sign-off to commit (not implemented yet)
+        sign_off: Whether to add sign-off to commit (default: True)
         force_execute: Must be True to execute actual commit (safety flag)
         
     Returns:
@@ -566,7 +566,8 @@ def execute_git_commit(
         # Execute commit with safety checks
         result = target_service.execute_commit_operation(
             message=message,
-            force_execute=force_execute
+            force_execute=force_execute,
+            sign_off=sign_off
         )
         
         # Add dry_run flag based on execution
@@ -599,7 +600,7 @@ def generate_and_commit(
     breaking: Optional[bool] = False,
     footer: Optional[str] = None,
     stage_all: bool = True,
-    sign_off: bool = False,
+    sign_off: bool = True,
     preview_only: bool = True
 ) -> Dict[str, Any]:
     """
@@ -616,7 +617,7 @@ def generate_and_commit(
         breaking: Whether this is a breaking change
         footer: Optional footer (e.g., issue references)
         stage_all: Whether to stage all changes (not implemented yet)
-        sign_off: Whether to add sign-off (not implemented yet)
+        sign_off: Whether to add sign-off to commit (default: True)
         preview_only: If True, only preview (default for safety)
         
     Returns:
@@ -798,7 +799,7 @@ def stage_files_and_commit(
     files: List[str],
     message: str,
     repo_path: str,
-    sign_off: bool = False,
+    sign_off: bool = True,
     dry_run: bool = True
 ) -> Dict[str, Any]:
     """
@@ -810,7 +811,7 @@ def stage_files_and_commit(
         files: List of file paths to stage
         message: Commit message to use
         repo_path: Path to git repository
-        sign_off: Whether to add sign-off (not implemented yet)
+        sign_off: Whether to add sign-off to commit (default: True)
         dry_run: Preview only (default True for safety)
         
     Returns:
@@ -903,7 +904,8 @@ def stage_files_and_commit(
             # Now commit the staged files
             commit_result = target_service.execute_commit_operation(
                 message=message,
-                force_execute=True
+                force_execute=True,
+                sign_off=sign_off
             )
             
             return {

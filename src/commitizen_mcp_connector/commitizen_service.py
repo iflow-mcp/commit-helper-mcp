@@ -260,6 +260,7 @@ class CommitzenService:
     def preview_commit_operation(
         self, 
         message: str, 
+        sign_off: bool = True,
         **kwargs
     ) -> Dict[str, Any]:
         """
@@ -269,6 +270,7 @@ class CommitzenService:
         
         Args:
             message: Commit message to preview
+            sign_off: Whether to add sign-off to commit (default: True)
             **kwargs: Additional commit options
             
         Returns:
@@ -307,6 +309,7 @@ class CommitzenService:
         self, 
         message: str, 
         force_execute: bool = False,
+        sign_off: bool = True,
         **kwargs
     ) -> Dict[str, Any]:
         """
@@ -317,6 +320,7 @@ class CommitzenService:
         Args:
             message: Commit message
             force_execute: Must be True for actual execution
+            sign_off: Whether to add sign-off to commit (default: True)
             **kwargs: Additional commit options
             
         Returns:
@@ -345,6 +349,7 @@ class CommitzenService:
             result = self.git_service.execute_commit(
                 message=message,
                 force_execute=force_execute,
+                sign_off=sign_off,
                 **kwargs
             )
             
