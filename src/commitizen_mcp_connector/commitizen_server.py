@@ -475,7 +475,7 @@ def preview_git_commit(
             }
         
         # Get preview from service
-        preview_result = target_service.preview_commit_operation(message)
+        preview_result = target_service.preview_commit_operation(message, sign_off=sign_off)
         
         if "error" in preview_result:
             return {
@@ -674,6 +674,7 @@ def generate_and_commit(
             commit_result = execute_git_commit(
                 message=generated_message,
                 repo_path=repo_path,
+                sign_off=sign_off,
                 force_execute=True  # Since user explicitly set preview_only=False
             )
             return {
