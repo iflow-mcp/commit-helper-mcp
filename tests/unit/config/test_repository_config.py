@@ -59,7 +59,7 @@ class TestRepositoryConfig:
         config = RepositoryConfig(repo_dir)
         
         # Should detect repository correctly
-        assert config.repo_path == repo_dir
+        assert config.repo_path == repo_dir.resolve()
         assert config.is_valid_repo is True
         assert config.config_file_path is not None
         assert config.config_file_path.name == "pyproject.toml"
@@ -69,10 +69,10 @@ class TestRepositoryConfig:
         repo_dir = self.create_git_repo()
         
         # Initialize with current directory
-        config = RepositoryConfig()
+        config = RepositoryConfig(Path.cwd())
         
         # Should detect repository correctly
-        assert config.repo_path == repo_dir
+        assert config.repo_path == repo_dir.resolve()
         assert config.is_valid_repo is True
     
     def test_repository_config_invalid_repository(self):
@@ -84,7 +84,7 @@ class TestRepositoryConfig:
         config = RepositoryConfig(invalid_path)
         
         # Should handle invalid repository gracefully
-        assert config.repo_path == invalid_path
+        assert config.repo_path == invalid_path.resolve()
         assert config.is_valid_repo is False
         assert config.config_file_path is None
     
@@ -116,17 +116,16 @@ class TestRepositoryConfig:
         plugin_name = config.get_plugin_name()
         assert plugin_name == "cz_conventional_commits"  # Default plugin
     
-    def test_find_config_file_pyproject_toml(self):
+    def test_config_file_pyproject_toml(self):
         """Test finding config in pyproject.toml."""
         repo_dir = self.create_git_repo()
         config = RepositoryConfig(repo_dir)
         
         # Should find pyproject.toml
-        config_file = config.find_config_file()
-        assert config_file is not None
-        assert config_file.name == "pyproject.toml"
+        assert config.config_file_path is not None
+        assert config.config_file_path.name == "pyproject.toml"
     
-    def test_find_config_file_cz_toml(self):
+    def test_config_file_cz_toml(self):
         """Test finding config in .cz.toml."""
         repo_dir = self.create_git_repo(with_config=False)
         
@@ -142,26 +141,24 @@ class TestRepositoryConfig:
         config = RepositoryConfig(repo_dir)
         
         # Should find .cz.toml
-        config_file = config.find_config_file()
-        assert config_file is not None
-        assert config_file.name == ".cz.toml"
+        assert config.config_file_path is not None
+        assert config.config_file_path.name == ".cz.toml"
     
-    def test_find_config_file_no_config(self):
+    def test_config_file_no_config(self):
         """Test finding config when no config file exists."""
         repo_dir = self.create_git_repo(with_config=False)
         config = RepositoryConfig(repo_dir)
         
         # Should return None
-        config_file = config.find_config_file()
-        assert config_file is None
+        assert config.config_file_path is None
     
     def test_parse_config_file_pyproject_toml(self):
         """Test parsing config from pyproject.toml."""
         repo_dir = self.create_git_repo()
         config = RepositoryConfig(repo_dir)
         
-        # Parse config
-        config_data = config.parse_config_file()
+        # Get commitizen config
+        config_data = config.commitizen_config
         
         # Should have commitizen config
         assert config_data is not None
@@ -175,8 +172,8 @@ class TestRepositoryConfig:
         repo_dir = self.create_git_repo(with_config=False)
         config = RepositoryConfig(repo_dir)
         
-        # Parse config
-        config_data = config.parse_config_file()
+        # Get commitizen config
+        config_data = config.commitizen_config
         
         # Should return empty dict
         assert config_data == {}
@@ -187,9 +184,9 @@ class TestRepositoryConfig:
         config = RepositoryConfig(repo_dir)
         
         # Get specific values
-        name = config.get_config_value("name")
-        version = config.get_config_value("version")
-        tag_format = config.get_config_value("tag_format")
+        name = config.get_commitizen_setting("name")
+        version = config.get_commitizen_setting("version")
+        tag_format = config.get_commitizen_setting("tag_format")
         
         # Should return correct values
         assert name == "cz_conventional_commits"
@@ -197,4 +194,4 @@ class TestRepositoryConfig:
         assert tag_format == "v$version"
         
         # Non-existent value should return None
-        assert config.get_config_value("nonexistent") is None
+        assert config.get_commitizen_setting("nonexistent") is None

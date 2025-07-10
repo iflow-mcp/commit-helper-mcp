@@ -31,16 +31,16 @@ class TestCompleteWorkflows:
         repo.git.add(str(test_file))
         
         # Import services directly to avoid MCP overhead in tests
-        from src.commit_helper_mcp.services.commitizen_core import CommitzenCore
-        from src.commit_helper_mcp.services.gitpython_core import GitPythonCore
-        from src.commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
+        from commit_helper_mcp.services.commitizen_core import CommitzenCore
+        from commit_helper_mcp.services.gitpython_core import GitPythonCore
+        from commit_helper_mcp.services.commit_orchestrator import CommitOrchestrator
         
         # Initialize services
         cz_service = CommitzenCore(repo_path=str(repo_path))
         git_service = GitPythonCore(repo_path=str(repo_path))
         orchestrator = CommitOrchestrator(
-            commitizen_service=cz_service,
-            git_service=git_service
+            commitizen_core=cz_service,
+            gitpython_core=git_service
         )
         
         # Generate commit message
@@ -60,9 +60,12 @@ class TestCompleteWorkflows:
         )
         
         # Verify preview
-        assert preview["success"] is True
-        assert len(preview["staged_files"]) == 1
-        assert "test.py" in preview["staged_files"][0]
+        assert "git_preview" in preview
+        assert preview["is_valid"] is True
+        assert preview["git_enabled"] is True
+        assert "staged_files" in preview["git_preview"]
+        assert len(preview["git_preview"]["staged_files"]) == 1
+        assert "test.py" in preview["git_preview"]["staged_files"][0]
         
         # Execute commit
         result = orchestrator.execute_commit_operation(
@@ -78,7 +81,9 @@ class TestCompleteWorkflows:
         # Verify commit in repository
         commits = list(repo.iter_commits())
         assert len(commits) == 1
-        assert message in commits[0].message
+        # Check that the commit message contains our message (might have sign-off line)
+        assert "feat: add test file" in commits[0].message
+        assert "This is a test commit for end-to-end testing" in commits[0].message
 
 
 @pytest.mark.e2e
@@ -116,20 +121,30 @@ class TestMultiRepositoryWorkflows:
         repo2.git.add(str(test_file2))
         
         # Import repository manager
-        from src.commit_helper_mcp.services.repository_manager import RepositoryManager
+        from commit_helper_mcp.services.repository_manager import RepositoryManager
         
         # Test repository manager with different targets
         manager = RepositoryManager()
         
         # Verify repo1
-        repo1_info = manager.get_repository_info(str(repo1_path))
-        assert repo1_info["is_git_repo"] is True
-        assert "test1.py" in repo1_info["staged_files"][0]
+        repo1_info = manager.switch_repository(str(repo1_path))
+        assert repo1_info["success"] is True
+        assert repo1_info["has_git"] is True
+        
+        # Get services for repo1
+        cz_service1, git_service1 = manager.get_repository_services(str(repo1_path))
+        status1 = git_service1.get_repository_status()
+        assert "test1.py" in status1["staged_files"][0]
         
         # Verify repo2
-        repo2_info = manager.get_repository_info(str(repo2_path))
-        assert repo2_info["is_git_repo"] is True
-        assert "test2.py" in repo2_info["staged_files"][0]
+        repo2_info = manager.switch_repository(str(repo2_path))
+        assert repo2_info["success"] is True
+        assert repo2_info["has_git"] is True
+        
+        # Get services for repo2
+        cz_service2, git_service2 = manager.get_repository_services(str(repo2_path))
+        status2 = git_service2.get_repository_status()
+        assert "test2.py" in status2["staged_files"][0]
 
 
 @pytest.mark.e2e
@@ -142,20 +157,20 @@ class TestErrorScenarios:
         invalid_path = Path(temp_dir) / "non_existent"
         
         # Import repository manager
-        from src.commit_helper_mcp.services.repository_manager import RepositoryManager
+        from commit_helper_mcp.services.repository_manager import RepositoryManager
         
         # Test repository manager with invalid path
         manager = RepositoryManager()
         
         # Verify error handling
-        repo_info = manager.get_repository_info(str(invalid_path))
-        assert repo_info["is_git_repo"] is False
+        repo_info = manager.switch_repository(str(invalid_path))
+        assert repo_info["success"] is False
         assert "error" in repo_info
     
     def test_invalid_commit_message_handling(self, temp_git_repo):
         """Test handling of invalid commit messages."""
         # Import services
-        from src.commit_helper_mcp.services.commitizen_core import CommitzenCore
+        from commit_helper_mcp.services.commitizen_core import CommitzenCore
         
         # Initialize service
         cz_service = CommitzenCore(repo_path=temp_git_repo.working_dir)
