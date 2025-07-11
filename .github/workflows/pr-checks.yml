@@ -9,15 +9,15 @@ jobs:
   validate:
     uses: ./.github/workflows/reusable-checks.yml
 
-  add-approval-comment:
-    name: Add Approval Instructions
+  comment-on-success:
+    name: Comment on Success
     runs-on: ubuntu-latest
     needs: validate
-    if: github.event.pull_request.draft == false
+    if: ${{ github.event.pull_request.draft == false && needs.validate.result == 'success' }}
     permissions:
       pull-requests: write
     steps:
-      - name: Add comment with approval instructions
+      - name: Add success comment with approval instructions
         uses: actions/github-script@v7
         with:
           script: |
@@ -25,7 +25,44 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '✅ All checks have passed! \n\n' +
-                    'To approve this PR for version bump and merge, add a comment with: \n\n' +
+              body: '✅ **All checks have passed successfully!** \n\n' +
+                    '**Check Results:**\n' +
+                    '- Linting: ✅\n' +
+                    '- Formatting: ✅\n' +
+                    '- Tests: ✅\n\n' +
+                    '🎉 **Ready for merge!**\n\n' +
+                    'To approve this PR for version bump and merge, add a comment with:\n\n' +
                     '```\n/approve-version-bump\n```'
+            })
+
+  comment-on-failure:
+    name: Comment on Failure
+    runs-on: ubuntu-latest
+    needs: validate
+    if: ${{ always() && needs.validate.result == 'failure' }}
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Add failure comment with instructions
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '❌ **One or more code checks have failed!**\n\n' +
+                    '**Please review the failed checks in the Actions tab and fix the issues before merging.**\n\n' +
+                    '**Common fixes:**\n' +
+                    '- **Linting errors**: Run `make lint` locally to see and fix linting issues\n' +
+                    '- **Formatting errors**: Run `make format` locally to auto-format your code\n' +
+                    '- **Test failures**: Run `make test` locally to reproduce and fix failing tests\n\n' +
+                    '**Development commands:**\n' +
+                    '```bash\n' +
+                    'make install  # Install dependencies\n' +
+                    'make lint     # Check linting\n' +
+                    'make format   # Format code\n' +
+                    'make test     # Run tests\n' +
+                    '```\n\n' +
+                    'Once you\'ve fixed the issues, push your changes to trigger the checks again.'
             })
