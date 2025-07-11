@@ -69,6 +69,11 @@ class Settings:
         if os.getenv("COMMITIZEN_REPO_PATH"):
             self.default_repo_path = os.getenv("COMMITIZEN_REPO_PATH")
 
+        if os.getenv("COMMITIZEN_ALLOW_REPOSITORY_TRAVERSAL"):
+            self.allow_repository_traversal = (
+                os.getenv("COMMITIZEN_ALLOW_REPOSITORY_TRAVERSAL", "").lower() == "true"
+            )
+
         # Logging
         if os.getenv("COMMITIZEN_LOG_LEVEL"):
             self.log_level = os.getenv("COMMITIZEN_LOG_LEVEL", "INFO").upper()

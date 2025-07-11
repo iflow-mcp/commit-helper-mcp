@@ -83,24 +83,50 @@ class RepositoryManager:
         """
         try:
             path = Path(repo_path)
+            resolved_path = path.resolve()
+
+            # Check for path traversal (unless explicitly allowed)
+            if not self.settings.allow_repository_traversal:
+                # For path traversal prevention, we need to check if the resolved path
+                # is attempting to escape from a reasonable base directory
+                # We'll use the current working directory as the base for validation
+                current_dir = Path.cwd().resolve()
+                
+                # Check if resolved path is trying to access system directories
+                # that are typically outside of normal project directories
+                system_dirs = ["/etc", "/usr", "/var", "/sys", "/proc", "/dev", "/root"]
+                resolved_str = str(resolved_path)
+                
+                for sys_dir in system_dirs:
+                    if resolved_str.startswith(sys_dir):
+                        logger.warning(f"Path traversal attempt to system directory detected: {repo_path} -> {resolved_path}")
+                        return False
+                
+                # Additional check: if the path contains too many parent directory references
+                # relative to the original path, it's likely a traversal attempt
+                if "../" in repo_path:
+                    parent_count = repo_path.count("../")
+                    if parent_count > 3:  # Allow some reasonable parent navigation
+                        logger.warning(f"Excessive path traversal detected: {repo_path} (contains {parent_count} '../' sequences)")
+                        return False
 
             # Check if path exists
-            if not path.exists():
+            if not resolved_path.exists():
                 logger.warning(f"Repository path does not exist: {repo_path}")
                 return False
 
             # Check if it's a directory
-            if not path.is_dir():
+            if not resolved_path.is_dir():
                 logger.warning(f"Repository path is not a directory: {repo_path}")
                 return False
 
             # Check if we have read access
-            if not os.access(repo_path, os.R_OK):
+            if not os.access(str(resolved_path), os.R_OK):
                 logger.warning(f"No read access to repository: {repo_path}")
                 return False
 
             # Check if it's a git repository
-            git_dir = path / ".git"
+            git_dir = resolved_path / ".git"
             if not git_dir.exists():
                 logger.info(f"Not a git repository (no .git directory): {repo_path}")
                 # This is okay - we can still use Commitizen without git
