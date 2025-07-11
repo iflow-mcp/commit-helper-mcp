@@ -11,11 +11,37 @@ on:
         value: ${{ jobs.fail.outputs.result }}
 
 jobs:
+  pr-status-start:
+    name: PR Status - Start
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Create initial status comment
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## 🔄 Code Quality Checks Running
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ⏳ Running... |
+            | 🎨 Formatting | ⏳ Pending... |
+            | 🧪 Tests | ⏳ Pending... |
+            
+            _This comment will be updated as checks complete and deleted when finished._
+          comment-tag: pr-status-checks
+
   lint:
     name: Lint Code
     runs-on: ubuntu-latest
+    needs: [pr-status-start]
+    if: always() && (needs.pr-status-start.result == 'success' || needs.pr-status-start.result == 'skipped')
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -31,11 +57,31 @@ jobs:
       - name: Check linting
         run: make lint
 
+      - name: Update PR status - Lint Complete
+        if: github.event_name == 'pull_request' && always()
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## 🔄 Code Quality Checks Running
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ${{ job.status == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🎨 Formatting | ⏳ Running... |
+            | 🧪 Tests | ⏳ Pending... |
+            
+            _This comment will be updated as checks complete and deleted when finished._
+          comment-tag: pr-status-checks
+          mode: upsert
+
   format:
     name: Check Formatting
     runs-on: ubuntu-latest
+    needs: [pr-status-start, lint]
+    if: always() && (needs.pr-status-start.result == 'success' || needs.pr-status-start.result == 'skipped')
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -51,12 +97,30 @@ jobs:
       - name: Check formatting
         run: make format
 
+      - name: Update PR status - Format Complete
+        if: github.event_name == 'pull_request' && always()
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## 🔄 Code Quality Checks Running
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ${{ needs.lint.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🎨 Formatting | ${{ job.status == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🧪 Tests | ⏳ Running... |
+            
+            _This comment will be updated as checks complete and deleted when finished._
+          comment-tag: pr-status-checks
+          mode: upsert
+
   test:
     name: Run Tests
     runs-on: ubuntu-latest
     needs: [lint, format]  # Test depends on lint and format passing
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -88,6 +152,23 @@ jobs:
       - name: Run tests
         run: make test
 
+      - name: Update PR status - Tests Complete
+        if: github.event_name == 'pull_request' && always()
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## 🔄 Code Quality Checks Running
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ${{ needs.lint.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🎨 Formatting | ${{ needs.format.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🧪 Tests | ${{ job.status == 'success' && '✅ Passed' || '❌ Failed' }} |
+            
+            _This comment will be updated as checks complete and deleted when finished._
+          comment-tag: pr-status-checks
+          mode: upsert
+
   pass:
     name: Code Checks / Approve
     runs-on: ubuntu-latest
@@ -97,6 +178,7 @@ jobs:
       result: ${{ steps.set-result.outputs.result }}
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - name: All checks passed
         run: |
@@ -111,6 +193,23 @@ jobs:
         id: set-result
         run: echo "result=success" >> $GITHUB_OUTPUT
 
+      - name: Delete PR status comment - Success
+        if: github.event_name == 'pull_request'
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## ✅ All Code Quality Checks Passed!
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ✅ Passed |
+            | 🎨 Formatting | ✅ Passed |
+            | 🧪 Tests | ✅ Passed |
+            
+            🎉 **Ready for merge!**
+          comment-tag: pr-status-checks
+          mode: delete-on-completion
+
   fail:
     name: Code Checks / Reject
     runs-on: ubuntu-latest
@@ -120,6 +219,7 @@ jobs:
       result: ${{ steps.set-result.outputs.result }}
     permissions:
       contents: read
+      pull-requests: write
     steps:
       - name: Check results and report failures
         run: |
@@ -135,6 +235,23 @@ jobs:
       - name: Set failure result
         id: set-result
         run: echo "result=failure" >> $GITHUB_OUTPUT
+
+      - name: Delete PR status comment - Failure
+        if: github.event_name == 'pull_request'
+        uses: thollander/actions-comment-pull-request@v3
+        with:
+          message: |
+            ## ❌ Code Quality Checks Failed
+            
+            | Check | Status |
+            |-------|--------|
+            | 🔍 Linting | ${{ needs.lint.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🎨 Formatting | ${{ needs.format.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            | 🧪 Tests | ${{ needs.test.result == 'success' && '✅ Passed' || '❌ Failed' }} |
+            
+            ⚠️ **Please fix the failing checks before merging.**
+          comment-tag: pr-status-checks
+          mode: delete-on-completion
       
       - name: Exit with failure
         run: exit 1
