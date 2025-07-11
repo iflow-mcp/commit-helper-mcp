@@ -1,3 +1,22 @@
+## v0.6.0 (2025-07-10)
+
+### Feat
+
+- **errors**: implement standardized error handling Implement comprehensive error handling system with custom exception hierarchy, standardized response formats, and error handling decorators. Update all components to use the new error handling system while maintaining backward compatibility with existing tests.
+- implement centralized configuration management system
+
+### Fix
+
+- update test infrastructure to use pytest directly
+
+### Refactor
+
+- **server**: update server modules and GitPython service for new architecture - Update enhanced_tools.py to use new service interfaces - Update git_tools.py to match refactored service layer - Update workflow_tools.py to use CommitOrchestrator - Fix gitpython_core.py to support new configuration system - Ensure backward compatibility with existing MCP tools
+- implement test reorganization structure
+- complete Task 2 service layer refactoring with renamed files
+- decompose monolithic server into modular architecture
+- rename project from commitizen-mcp-connector to commit-helper-mcp
+
 ## v0.5.0 (2025-07-10)
 
 ### Feat
