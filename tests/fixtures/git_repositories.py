@@ -11,7 +11,7 @@ from git import Repo
 
 __all__ = [
     "temp_git_repo",
-    "git_repo_with_commits", 
+    "git_repo_with_commits",
     "git_repo_with_staged_files",
 ]
 

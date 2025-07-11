@@ -90,18 +90,22 @@ class RepositoryManager:
                 # that are typically outside of normal project directories
                 system_dirs = ["/etc", "/usr", "/var", "/sys", "/proc", "/dev", "/root"]
                 resolved_str = str(resolved_path)
-                
+
                 for sys_dir in system_dirs:
                     if resolved_str.startswith(sys_dir):
-                        logger.warning(f"Path traversal attempt to system directory detected: {repo_path} -> {resolved_path}")
+                        logger.warning(
+                            f"Path traversal attempt to system directory detected: {repo_path} -> {resolved_path}"
+                        )
                         return False
-                
+
                 # Additional check: if the path contains too many parent directory references
                 # relative to the original path, it's likely a traversal attempt
                 if "../" in repo_path:
                     parent_count = repo_path.count("../")
                     if parent_count > 3:  # Allow some reasonable parent navigation
-                        logger.warning(f"Excessive path traversal detected: {repo_path} (contains {parent_count} '../' sequences)")
+                        logger.warning(
+                            f"Excessive path traversal detected: {repo_path} (contains {parent_count} '../' sequences)"
+                        )
                         return False
 
             # Check if path exists

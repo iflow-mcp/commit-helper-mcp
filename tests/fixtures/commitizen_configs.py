@@ -9,7 +9,7 @@ from pathlib import Path
 
 __all__ = [
     "conventional_commits_config",
-    "custom_plugin_config", 
+    "custom_plugin_config",
     "invalid_config",
 ]
 

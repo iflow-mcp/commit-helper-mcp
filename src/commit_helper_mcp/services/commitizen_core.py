@@ -51,8 +51,10 @@ class CommitzenCore:
             self.committer = factory.committer_factory(self.config)
 
             # Get the correct plugin name from config, not class name
-            plugin_name = getattr(self.config, 'name', None) or 'cz_conventional_commits'
-            
+            plugin_name = (
+                getattr(self.config, "name", None) or "cz_conventional_commits"
+            )
+
             # Initialize plugin configuration using the config name
             self.plugin_config = PluginConfig(plugin_name)
 

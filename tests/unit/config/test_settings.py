@@ -34,9 +34,15 @@ class TestSettings:
 
         # Check supported plugins
         assert isinstance(settings.supported_plugins, list)
-        assert "ConventionalCommits" in settings.supported_plugins, f"ConventionalCommits not found in supported plugins: {settings.supported_plugins}"
-        assert "Cz" in settings.supported_plugins, f"Cz not found in supported plugins: {settings.supported_plugins}"
-        assert "ConventionalCommitsCz" in settings.supported_plugins, f"ConventionalCommitsCz not found in supported plugins: {settings.supported_plugins}"
+        assert "ConventionalCommits" in settings.supported_plugins, (
+            f"ConventionalCommits not found in supported plugins: {settings.supported_plugins}"
+        )
+        assert "Cz" in settings.supported_plugins, (
+            f"Cz not found in supported plugins: {settings.supported_plugins}"
+        )
+        assert "ConventionalCommitsCz" in settings.supported_plugins, (
+            f"ConventionalCommitsCz not found in supported plugins: {settings.supported_plugins}"
+        )
 
     def test_settings_to_dict(self):
         """Test that to_dict method returns all settings."""

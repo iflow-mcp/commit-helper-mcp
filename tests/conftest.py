@@ -38,7 +38,7 @@ def mock_logger():
 def temp_git_repo(temp_dir):
     """Create a temporary git repository."""
     from git import Repo
-    
+
     repo = Repo.init(temp_dir)
 
     # Configure git user for tests
@@ -53,7 +53,7 @@ def temp_git_repo(temp_dir):
 def git_repo_with_commits(temp_git_repo):
     """Create git repository with some initial commits."""
     from pathlib import Path
-    
+
     repo = temp_git_repo
 
     # Create initial commit
@@ -74,7 +74,7 @@ def git_repo_with_commits(temp_git_repo):
 def git_repo_with_staged_files(temp_git_repo):
     """Create git repository with staged files ready for commit."""
     from pathlib import Path
-    
+
     repo = temp_git_repo
 
     # Create and stage files

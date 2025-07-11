@@ -50,9 +50,14 @@ class PluginConfig:
             # the plugin discovery might fail. In this case, we'll skip the plugin
             # class discovery and rely on the adapter system instead.
             import logging
+
             logger = logging.getLogger(__name__)
-            logger.warning(f"Could not discover plugin class for '{self.plugin_name}': {e}")
-            logger.info("Plugin discovery failed, but this is expected for config-based plugin names")
+            logger.warning(
+                f"Could not discover plugin class for '{self.plugin_name}': {e}"
+            )
+            logger.info(
+                "Plugin discovery failed, but this is expected for config-based plugin names"
+            )
             self.plugin_class = None
             # Don't raise an error - this is expected behavior for some plugin names
 
@@ -96,14 +101,15 @@ class PluginConfig:
         # If plugin discovery succeeded, use traditional validation
         if self.plugin_class is not None:
             return self.capabilities.get("has_message", False)
-        
+
         # If plugin discovery failed, check if we have a specific adapter
         # (not just the generic fallback adapter)
         if self.adapter_class is not None:
             from ..plugin_adapters import GenericAdapter
+
             # Only valid if we have a specific adapter, not the generic fallback
             return self.adapter_class != GenericAdapter
-        
+
         # No plugin class and no adapter - definitely invalid
         return False
 
@@ -177,7 +183,6 @@ class PluginConfig:
 def discover_available_plugins() -> List[str]:
     """Discover all available Commitizen plugins."""
     try:
-
         # This is a simplified discovery - in practice, you might want to
         # scan installed packages or use commitizen's plugin discovery
         known_plugins = [
