@@ -149,7 +149,7 @@ jobs:
             const totalAdditions = files.data.reduce((sum, file) => sum + file.additions, 0);
             const totalDeletions = files.data.reduce((sum, file) => sum + file.deletions, 0);
             
-            return {
+            const result = {
               ahead_by: pr.data.commits,
               base_branch: pr.data.base.ref,
               head_branch: pr.data.head.ref,
@@ -158,6 +158,8 @@ jobs:
               total_deletions: totalDeletions,
               top_files: topFiles
             };
+            
+            core.setOutput('result', JSON.stringify(result));
 
       - name: Get commit count ahead of base
         id: commit-count

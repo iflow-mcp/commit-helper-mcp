@@ -30,10 +30,8 @@ jobs:
               pull_number: issue_number
             });
             
-            return {
-              head_ref: pr.data.head.ref,
-              head_sha: pr.data.head.sha
-            };
+            core.setOutput('head_ref', pr.data.head.ref);
+            core.setOutput('head_sha', pr.data.head.sha);
 
       - name: Checkout code
         uses: actions/checkout@v4
