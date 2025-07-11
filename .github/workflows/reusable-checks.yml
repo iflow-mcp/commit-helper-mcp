@@ -25,7 +25,8 @@ jobs:
           message: |
             ## 🔍 Linting
             ⏳ **Running lint checks...**
-          comment-tag: pr-lint-status
+          comment-tag: pr-lint-running
+          mode: delete
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -64,7 +65,8 @@ jobs:
           message: |
             ## 🎨 Formatting
             ⏳ **Running format checks...**
-          comment-tag: pr-format-status
+          comment-tag: pr-format-running
+          mode: delete
 
       - name: Checkout code
         uses: actions/checkout@v4
@@ -104,7 +106,8 @@ jobs:
           message: |
             ## 🧪 Tests
             ⏳ **Running tests...**
-          comment-tag: pr-test-status
+          comment-tag: pr-test-running
+          mode: delete
 
       - name: Checkout code
         uses: actions/checkout@v4
