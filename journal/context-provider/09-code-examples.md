@@ -1,306 +1,412 @@
-# Code Examples: Global Context Provider
+# Code Examples: Security-Focused CWD Operations
 
 ## Basic Usage Examples
 
 ### 1. Simple Tool Without Repository Parameter
 
 ```python
-# Before: Required explicit repo_path
+# Before: Tool with optional repo_path
 @mcp.tool()
-def get_git_status(repo_path: str) -> Dict[str, Any]:
-    """Get git status - requires repo_path."""
+def get_git_status(repo_path: Optional[str] = None) -> Dict[str, Any]:
+    """Get git status - accepts repo_path."""
+    if repo_path is None:
+        repo_path = get_repository_path()
     service = CommitzenService(repo_path=repo_path)
     return service.get_repository_status()
 
-# After: Optional repo_path with automatic detection
+# After: Tool without repo_path - CWD only
 @mcp.tool()
-def get_git_status(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Get git status - automatically detects repository."""
-    if repo_path is None:
-        is_valid, error_response = validate_git_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
+def get_git_status() -> Dict[str, Any]:
+    """Get git status for current working directory."""
+    # Validate CWD is a git repository
+    manager = SecureRepositoryManager()
+    if not manager.validate_git_repository():
+        return create_error_response(
+            RepositoryError("Current directory is not a git repository")
+        )
     
-    service = CommitzenService(repo_path=repo_path)
+    # Always use CWD
+    service = CommitzenService()
     return service.get_repository_status()
 ```
 
-### 2. Handling Different Repository Types
+### 2. Handling Different Directory Types
 
 ```python
 @mcp.tool()
-def analyze_repository(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Analyze repository with graceful degradation."""
-    # Validate basic repository access
-    if repo_path is None:
-        is_valid, error_response = validate_repository_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
+def analyze_directory() -> Dict[str, Any]:
+    """Analyze current directory with appropriate operations."""
+    manager = SecureRepositoryManager()
     
-    # Get context for more information
-    context = context_provider.get_context()
+    # Basic validation
+    if not manager.validate_cwd():
+        return create_error_response(
+            RepositoryError("Invalid current working directory")
+        )
     
     result = {
-        "repository_path": repo_path,
-        "is_git_repository": context.is_git_repository,
+        "directory": os.getcwd(),
+        "is_git_repository": manager.is_git_repository(),
         "analysis": {}
     }
     
-    # Provide different analysis based on repository type
-    if context.is_git_repository:
+    # Provide different analysis based on directory type
+    if manager.is_git_repository():
         # Full git analysis
         result["analysis"]["type"] = "git"
-        result["analysis"]["branch"] = context.branch_name
-        result["analysis"]["commit_count"] = context.commit_count
+        result["analysis"]["branch"] = get_current_branch()
+        result["analysis"]["status"] = get_git_status()
     else:
         # Basic directory analysis
         result["analysis"]["type"] = "directory"
-        result["analysis"]["file_count"] = len(os.listdir(repo_path))
+        result["analysis"]["file_count"] = len(os.listdir(os.getcwd()))
     
     return create_success_response(result)
 ```
 
+## Service Layer Examples
+
+### 3. Service Without Path Parameters
+
+```python
+# Before: Service with repo_path parameter
+class CommitzenService:
+    def __init__(self, repo_path: str):
+        self.repo_path = repo_path
+        self._validate_path()
+        self._initialize_commitizen()
+    
+    def _validate_path(self):
+        if not os.path.exists(self.repo_path):
+            raise ValueError(f"Path does not exist: {self.repo_path}")
+
+# After: Service using CWD only
+class CommitzenService:
+    def __init__(self):
+        self.repo_path = os.getcwd()
+        # No path validation needed - always CWD
+        self._initialize_commitizen()
+```
+
+### 4. Repository Manager Simplification
+
+```python
+# Before: Complex repository manager
+class RepositoryManager:
+    def resolve_repository_path(self, repo_path: Optional[str] = None) -> str:
+        # Priority order:
+        # 1. Explicit repo_path
+        # 2. Environment variable
+        # 3. Client context
+        # 4. Current directory
+        if repo_path:
+            return self._validate_path(repo_path)
+        if os.environ.get("COMMITIZEN_REPO_PATH"):
+            return self._validate_path(os.environ["COMMITIZEN_REPO_PATH"])
+        # ... more complex logic
+        return os.getcwd()
+
+# After: Simple repository manager
+class SecureRepositoryManager:
+    def get_repository_path(self) -> str:
+        """Always returns current working directory."""
+        return os.getcwd()
+    
+    def validate_cwd(self) -> bool:
+        """Validate current working directory."""
+        cwd = os.getcwd()
+        return os.path.isdir(cwd) and os.access(cwd, os.R_OK)
+```
+
 ## Testing Examples
 
-### 3. Unit Test with Mock Context
+### 5. Unit Test Without Path Mocking
 
 ```python
-def test_tool_with_invalid_repository():
-    """Test tool behavior with invalid repository."""
-    # Create test context with invalid repository
-    with temporary_provider(
-        repository_path="/invalid/path",
-        is_valid=False,
-        validation_error="Repository path does not exist"
-    ):
-        # Call tool without repo_path
+# Before: Complex test with path mocking
+def test_tool_with_custom_path(mock_path):
+    """Test tool with mocked repository path."""
+    mock_path.return_value = "/mocked/path"
+    
+    with patch.dict(os.environ, {"COMMITIZEN_REPO_PATH": "/env/path"}):
+        result = get_git_status(repo_path="/explicit/path")
+        assert result["repository_path"] == "/explicit/path"
+
+# After: Simple test with actual directory
+def test_tool_with_cwd():
+    """Test tool operates on current directory."""
+    with temporary_git_repo() as repo:
+        os.chdir(repo.working_dir)
+        
         result = get_git_status()
-        
-        # Verify error response
-        assert result["success"] is False
-        assert "Repository path does not exist" in result["error"]
-        assert result["error_type"] == "RepositoryError"
+        assert result["success"] is True
+        assert result["repository_path"] == repo.working_dir
 ```
 
-### 4. Testing Permission Errors
+### 6. Security Test Examples
 
 ```python
-@patch("os.access")
-@patch("pathlib.Path.exists")
-@patch("pathlib.Path.is_dir")
-def test_permission_denied(mock_is_dir, mock_exists, mock_access):
-    """Test handling of permission denied errors."""
-    # Mock filesystem checks
-    mock_exists.return_value = True
-    mock_is_dir.return_value = True
-    mock_access.return_value = False  # No read access
-    
-    # Create provider and validate
-    provider = TestableGlobalContextProvider.create_test_instance(
-        repository_path="/restricted/path"
-    )
-    
-    # Validate repository
-    is_valid, error = provider.validate_repository_for_operation()
-    
-    # Verify permission error handling
-    assert is_valid is False
-    assert isinstance(error, RepositoryError)
-    assert "No read access" in str(error)
-```
-
-### 5. Integration Test with Real Repository
-
-```python
-@pytest.mark.integration
-def test_with_real_git_repository(git_repo_with_commits):
-    """Test context provider with real git repository."""
-    # Set environment to use test repository
-    os.environ["COMMITIZEN_REPO_PATH"] = str(git_repo_with_commits.working_dir)
-    
-    # Reset context provider to pick up environment
-    TestableGlobalContextProvider.reset()
-    
-    # Call tool without explicit repo_path
-    result = get_enhanced_git_status()
-    
-    # Verify successful operation
-    assert result["success"] is True
-    assert result["repository_status"]["is_git_repository"] is True
-    assert result["repository_path"] == str(git_repo_with_commits.working_dir)
-```
-
-## Advanced Usage
-
-### 6. Multi-Repository Workflow
-
-```python
-def process_multiple_repositories(repo_paths: List[str]) -> Dict[str, Any]:
-    """Process multiple repositories with different contexts."""
-    results = {}
-    
-    for repo_path in repo_paths:
-        # Process each repository with its own context
-        result = analyze_repository(repo_path=repo_path)
-        results[repo_path] = result
-    
-    # Return to original context
-    TestableGlobalContextProvider.reset()
-    
-    return create_success_response({"repositories": results})
-```
-
-### 7. Custom Context for Testing
-
-```python
-@pytest.fixture
-def mock_git_context():
-    """Fixture providing mock git repository context."""
-    context_params = {
-        "repository_path": "/test/repo",
-        "is_valid": True,
-        "is_git_repository": True,
-        "git_enabled": True,
-        "branch_name": "feature/test",
-        "commit_count": 42
-    }
-    
-    provider = TestableGlobalContextProvider.create_test_instance(**context_params)
-    yield provider
-    TestableGlobalContextProvider.reset()
-
-def test_with_mock_git_context(mock_git_context):
-    """Test using mock git context."""
-    # Context is already set up by fixture
-    result = get_git_status()
-    
-    assert result["success"] is True
-    assert result["repository_path"] == "/test/repo"
-```
-
-### 8. Error Recovery Example
-
-```python
-@mcp.tool()
-def safe_git_operation(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Git operation with comprehensive error handling."""
-    try:
-        # Validate repository
-        if repo_path is None:
-            is_valid, error_response = validate_git_for_operation()
-            if not is_valid:
-                # Provide helpful recovery suggestions
-                error_response["recovery_suggestions"] = [
-                    "Ensure you're in a git repository",
-                    "Run 'git init' to initialize a repository",
-                    "Check file permissions with 'ls -la'"
-                ]
-                return error_response
-            repo_path = get_repository_path()
+def test_cannot_access_other_directories():
+    """Test that operations cannot access other directories."""
+    with temporary_directory() as temp_dir:
+        target_dir = os.path.join(temp_dir, "target")
+        other_dir = os.path.join(temp_dir, "other")
+        os.makedirs(target_dir)
+        os.makedirs(other_dir)
         
-        # Perform operation
-        service = CommitzenService(repo_path=repo_path)
-        result = service.some_git_operation()
+        # Change to target directory
+        os.chdir(target_dir)
         
-        return create_success_response(result)
-        
-    except PermissionError as e:
-        return create_error_response(
-            RepositoryError(
-                "Permission denied accessing repository",
-                repo_path=repo_path,
-                cause=e
-            )
-        )
-    except Exception as e:
-        return create_error_response(
-            ServiceError(
-                "Unexpected error in git operation",
-                service_name="git_operation",
-                cause=e
-            )
-        )
-```
+        # Tool should only see current directory
+        result = analyze_directory()
+        assert result["directory"] == target_dir
+        assert other_dir not in str(result)
 
-## Performance Optimization
-
-### 9. Caching Context
-
-```python
-class CachedContextProvider(TestableGlobalContextProvider):
-    """Context provider with caching for performance."""
-    
-    def __init__(self):
-        super().__init__()
-        self._validation_cache = {}
-        self._cache_ttl = 300  # 5 minutes
-    
-    def _validate_repository(self, repo_path: str):
-        """Validate with caching."""
-        cache_key = f"{repo_path}:{time.time() // self._cache_ttl}"
+def test_environment_variable_ignored():
+    """Test that COMMITIZEN_REPO_PATH is completely ignored."""
+    with temporary_directory() as temp_dir:
+        os.chdir(temp_dir)
         
-        if cache_key in self._validation_cache:
-            # Use cached validation result
-            cached = self._validation_cache[cache_key]
-            self._context.is_valid = cached["is_valid"]
-            self._context.validation_error = cached.get("error")
-            return
+        # Set environment variable (should be ignored)
+        os.environ["COMMITIZEN_REPO_PATH"] = "/should/be/ignored"
         
-        # Perform validation
-        super()._validate_repository(repo_path)
-        
-        # Cache result
-        self._validation_cache[cache_key] = {
-            "is_valid": self._context.is_valid,
-            "error": self._context.validation_error
-        }
+        manager = SecureRepositoryManager()
+        assert manager.get_repository_path() == temp_dir
+        assert manager.get_repository_path() != "/should/be/ignored"
 ```
 
 ## Migration Examples
 
-### 10. Gradual Migration Strategy
+### 7. Migrating Existing Code
 
 ```python
-# Phase 1: Make repo_path optional with fallback
-@mcp.tool()
-def existing_tool(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Existing tool with optional repo_path for backward compatibility."""
-    # Support both old and new usage
-    if repo_path is None:
-        # New behavior: use context provider
-        repo_path = get_repository_path()
-    
-    # Original implementation continues to work
-    return original_implementation(repo_path)
+# Old code (v1.x)
+def process_repository(repo_path: str):
+    """Process a specific repository."""
+    result = commit_helper.get_git_status(repo_path=repo_path)
+    if result["success"]:
+        commit_result = commit_helper.generate_commit_message(
+            type="feat",
+            subject="Add new feature",
+            repo_path=repo_path
+        )
+    return commit_result
 
-# Phase 2: Add validation
-@mcp.tool()
-def existing_tool_v2(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Enhanced with validation."""
-    if repo_path is None:
-        is_valid, error_response = validate_repository_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
-    
-    return original_implementation(repo_path)
+# New code (v2.0)
+def process_repository(repo_path: str):
+    """Process a specific repository."""
+    # Must change directory first
+    original_dir = os.getcwd()
+    try:
+        os.chdir(repo_path)
+        
+        result = commit_helper.get_git_status()
+        if result["success"]:
+            commit_result = commit_helper.generate_commit_message(
+                type="feat",
+                subject="Add new feature"
+            )
+        return commit_result
+    finally:
+        os.chdir(original_dir)
+```
 
-# Phase 3: Full context integration
+### 8. Multi-Repository Workflow
+
+```python
+# Old approach with repo_path
+def check_multiple_repos(repo_paths: List[str]):
+    """Check status of multiple repositories."""
+    results = {}
+    for repo_path in repo_paths:
+        results[repo_path] = get_git_status(repo_path=repo_path)
+    return results
+
+# New approach with directory changes
+def check_multiple_repos(repo_paths: List[str]):
+    """Check status of multiple repositories."""
+    original_dir = os.getcwd()
+    results = {}
+    
+    try:
+        for repo_path in repo_paths:
+            os.chdir(repo_path)
+            results[repo_path] = get_git_status()
+    finally:
+        os.chdir(original_dir)
+    
+    return results
+```
+
+## Error Handling Examples
+
+### 9. Clear Error Messages
+
+```python
 @mcp.tool()
-def existing_tool_v3(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Fully integrated with context provider."""
+def safe_git_operation() -> Dict[str, Any]:
+    """Git operation with clear error handling."""
+    manager = SecureRepositoryManager()
+    
+    # Check basic directory access
+    if not manager.validate_cwd():
+        return create_error_response(
+            RepositoryError(
+                message="Cannot access current working directory",
+                suggestions=[
+                    "Check directory permissions",
+                    "Ensure the directory exists"
+                ]
+            )
+        )
+    
+    # Check if git repository
+    if not manager.is_git_repository():
+        return create_error_response(
+            RepositoryError(
+                message="Current directory is not a git repository",
+                suggestions=[
+                    "Run 'git init' to initialize a repository",
+                    "Change to a directory containing a git repository"
+                ]
+            )
+        )
+    
+    # Perform operation
+    try:
+        result = perform_git_operation()
+        return create_success_response(result)
+    except Exception as e:
+        return create_error_response(
+            ServiceError(
+                message=f"Git operation failed: {str(e)}",
+                service_name="git_operation"
+            )
+        )
+```
+
+### 10. Validation Helper Functions
+
+```python
+def validate_cwd_for_operation() -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Validate current working directory for basic operations."""
+    manager = SecureRepositoryManager()
+    
+    if not manager.validate_cwd():
+        return False, create_error_response(
+            RepositoryError(
+                message="Invalid current working directory",
+                repo_path=os.getcwd()
+            )
+        )
+    
+    return True, None
+
+def validate_cwd_for_git_operation() -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Validate current working directory is a git repository."""
+    # First check basic validity
+    is_valid, error = validate_cwd_for_operation()
+    if not is_valid:
+        return False, error
+    
+    manager = SecureRepositoryManager()
+    if not manager.is_git_repository():
+        return False, create_error_response(
+            RepositoryError(
+                message="Current directory is not a git repository",
+                repo_path=os.getcwd(),
+                suggestions=[
+                    "Run 'git init' to initialize a repository",
+                    "Change to a directory containing a git repository"
+                ]
+            )
+        )
+    
+    return True, None
+```
+
+## Shell Script Examples
+
+### 11. Single Repository Script
+
+```bash
+#!/bin/bash
+# Old way (v1.x)
+commit_helper get_git_status --repo-path /path/to/repo
+commit_helper generate_commit_message --repo-path /path/to/repo \
+    --type feat --subject "Add feature"
+
+# New way (v2.0)
+cd /path/to/repo
+commit_helper get_git_status
+commit_helper generate_commit_message --type feat --subject "Add feature"
+```
+
+### 12. Multi-Repository Script
+
+```bash
+#!/bin/bash
+# Script to check multiple repositories
+
+# Old way (v1.x)
+for repo in repo1 repo2 repo3; do
+    echo "Checking $repo..."
+    commit_helper analyze_repository_health --repo-path "/repos/$repo"
+done
+
+# New way (v2.0)
+ORIGINAL_DIR=$(pwd)
+for repo in repo1 repo2 repo3; do
+    echo "Checking $repo..."
+    cd "/repos/$repo"
+    commit_helper analyze_repository_health
+done
+cd "$ORIGINAL_DIR"
+```
+
+## Performance Comparison
+
+### 13. Simplified Operation Flow
+
+```python
+# Before: Multiple checks and resolution
+def complex_operation(repo_path: Optional[str] = None):
+    # Resolve path (multiple checks)
     if repo_path is None:
-        is_valid, error_response = validate_git_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
+        if os.environ.get("COMMITIZEN_REPO_PATH"):
+            repo_path = os.environ["COMMITIZEN_REPO_PATH"]
+        elif hasattr(context, "repo_path"):
+            repo_path = context.repo_path
+        else:
+            repo_path = os.getcwd()
     
-    # Use additional context information
-    context = context_provider.get_context()
-    if context.branch_name == "main":
-        # Special handling for main branch
-        pass
+    # Validate path
+    if not os.path.exists(repo_path):
+        raise ValueError(f"Invalid path: {repo_path}")
     
-    return enhanced_implementation(repo_path, context)
+    # Execute
+    return do_work(repo_path)
+
+# After: Direct execution
+def simple_operation():
+    # No resolution needed
+    # Validation is simple
+    if not os.access(os.getcwd(), os.R_OK):
+        raise PermissionError("Cannot read current directory")
+    
+    # Execute
+    return do_work(os.getcwd())
+```
+
+## Summary
+
+The security-focused approach eliminates complexity while enhancing security:
+
+1. **No Path Parameters**: All tools operate on CWD only
+2. **No Environment Variables**: No external configuration
+3. **Simple Validation**: Only validate CWD access
+4. **Clear Errors**: Always about current directory
+5. **Natural Testing**: No complex mocking needed
+6. **Explicit Navigation**: Users must `cd` to target directory
+
+This approach trades flexibility for security and simplicity, resulting in a more maintainable and secure codebase.

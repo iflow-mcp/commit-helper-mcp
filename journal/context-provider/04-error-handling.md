@@ -1,134 +1,214 @@
-# Error Handling Strategy
+# Error Handling Strategy: Security-Focused
 
 ## Error Types
 
-The Global Context Provider handles several types of errors:
+The security-focused repository manager handles a simplified set of errors:
 
-1. **Repository Not Found**: Path doesn't exist
-2. **Not a Directory**: Path exists but isn't a directory
-3. **No Access**: Path exists but can't be read
-4. **Not a Git Repository**: Path is valid but not a git repository
-5. **Validation Errors**: Other repository validation errors
+1. **Not a Directory**: CWD is not a directory (rare edge case)
+2. **No Access**: CWD cannot be read (permission issue)
+3. **Not a Git Repository**: CWD is valid but not a git repository
+4. **Git Operation Failed**: Git command execution errors
 
 ## Error Handling Approach
 
-The provider uses a multi-layered approach to error handling:
+The security-focused approach simplifies error handling significantly:
 
-### 1. Context Validation
+### 1. CWD Validation
 
-The provider validates the repository context and stores validation results:
+The manager validates only the current working directory:
 
 ```python
-def _validate_repository(self, repo_path: str):
-    """Validate repository exists and is accessible."""
-    try:
-        path = Path(repo_path)
+def _validate_cwd(self):
+    """Validate current working directory."""
+    cwd = os.getcwd()
+    
+    # Basic validation (should rarely fail)
+    if not os.path.isdir(cwd):
+        self._context.is_valid_directory = False
+        self._context.validation_error = "Current working directory is not a directory"
+        return
         
-        # Check if path exists
-        if not path.exists():
-            self._context.is_valid = False
-            self._context.validation_error = f"Repository path does not exist: {repo_path}"
-            return
-            
-        # More validation...
-    except Exception as e:
-        self._context.is_valid = False
-        self._context.validation_error = f"Error validating repository: {e}"
+    if not os.access(cwd, os.R_OK):
+        self._context.is_valid_directory = False
+        self._context.validation_error = "No read access to current working directory"
+        return
+        
+    self._context.is_valid_directory = True
+    
+    # Check if it's a git repository
+    git_dir = os.path.join(cwd, ".git")
+    self._context.is_git_repository = os.path.exists(git_dir)
 ```
 
 ### 2. Operation Validation
 
-Before operations, the provider checks if the repository is valid:
+Simple validation before operations:
 
 ```python
-def validate_repository_for_operation(self) -> Tuple[bool, Optional[RepositoryError]]:
-    """Validate repository is suitable for operations."""
-    if not self._context.is_valid:
-        error = RepositoryError(
-            message=self._context.validation_error or "Invalid repository",
-            repo_path=self._context.repository_path
+def validate_cwd_for_operation() -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Validate current working directory is suitable for operations."""
+    manager = SecureRepositoryManager()
+    
+    if not manager._context.is_valid_directory:
+        return False, create_error_response(
+            RepositoryError(
+                message=manager._context.validation_error or "Invalid directory",
+                repo_path=os.getcwd()
+            )
         )
-        return False, error
-        
+    
     return True, None
 ```
 
-### 3. Error Response Creation
+### 3. Git-Specific Validation
 
-Errors are converted to standardized responses:
+Additional validation for git operations:
 
 ```python
-def validate_repository_for_operation() -> Tuple[bool, Optional[Dict[str, Any]]]:
-    """Validate repository is suitable for operations."""
-    is_valid, error = context_provider.validate_repository_for_operation()
+def validate_cwd_for_git_operation() -> Tuple[bool, Optional[Dict[str, Any]]]:
+    """Validate current working directory is a git repository."""
+    # First check basic validity
+    is_valid, error = validate_cwd_for_operation()
     if not is_valid:
-        return False, create_error_response(error)
+        return False, error
+    
+    manager = SecureRepositoryManager()
+    if not manager._context.is_git_repository:
+        return False, create_error_response(
+            RepositoryError(
+                message="Current directory is not a git repository",
+                repo_path=os.getcwd(),
+                suggestions=[
+                    "Run 'git init' to initialize a repository",
+                    "Change to a directory containing a git repository"
+                ]
+            )
+        )
+    
     return True, None
 ```
 
 ### 4. Tool Integration
 
-Tools check validation before operations:
+Tools have simplified error handling:
 
 ```python
 @mcp.tool()
-def get_enhanced_git_status(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Get enhanced git repository status."""
-    if repo_path is None:
-        # Validate git repository first
-        is_valid, error_response = validate_git_for_operation()
-        if not is_valid:
-            return error_response
-            
-        repo_path = get_repository_path()
+def get_enhanced_git_status() -> Dict[str, Any]:
+    """Get enhanced git repository status for current directory."""
+    # Simple validation - no path parameters to check
+    is_valid, error_response = validate_cwd_for_git_operation()
+    if not is_valid:
+        return error_response
+    
+    # Always use CWD
+    service = GitPythonCore(repo_path=os.getcwd())
+    return service.get_enhanced_status()
 ```
 
 ## Error Response Format
 
-Error responses follow the standard format:
+Simplified error responses focused on CWD:
 
 ```json
 {
   "success": false,
-  "error": "Repository path does not exist: /invalid/path",
+  "error": "Current directory is not a git repository",
   "error_type": "RepositoryError",
   "details": {
-    "repo_path": "/invalid/path"
+    "current_directory": "/current/working/directory",
+    "is_git_repository": false
   },
   "suggestions": [
-    "Verify the repository path exists",
-    "Check if it's a valid git repository",
-    "Ensure proper file permissions"
-  ],
-  "recovery_actions": [
-    "Create the repository directory",
-    "Initialize git in the directory",
-    "Fix file permissions"
+    "Run 'git init' to initialize a repository",
+    "Change to a directory containing a git repository"
   ]
 }
 ```
 
-## Graceful Degradation
+## No Path-Related Errors
 
-The provider supports graceful degradation:
+The security-focused design eliminates entire categories of errors:
 
-1. **Non-Git Directories**: Some operations can work without git
-2. **Missing Permissions**: Provide helpful error messages
-3. **Invalid Paths**: Clear guidance on fixing the issue
+1. **No "Repository Not Found"**: Always uses CWD which exists
+2. **No Path Traversal Errors**: Cannot specify other paths
+3. **No Environment Variable Errors**: No environment variables used
+4. **No Path Resolution Errors**: No complex path logic
+
+## Simplified Error Messages
+
+Error messages are clearer and more actionable:
+
+```python
+# Before (with path parameters)
+"Repository path does not exist: /some/complex/path"
+"No access to repository: /another/path"
+"Invalid repository path provided"
+
+# After (CWD only)
+"Current directory is not a git repository"
+"No read access to current directory"
+"Git operations require a git repository"
+```
 
 ## Error Logging
 
-All errors are logged with context:
+Simplified logging focused on CWD:
 
 ```python
-logger.warning(f"Repository path does not exist: {repo_path}")
-logger.error(f"Error validating repository: {e}")
+logger.warning(f"Current directory is not a git repository: {os.getcwd()}")
+logger.error(f"Git operation failed in: {os.getcwd()}")
 ```
 
 ## Testing Error Handling
 
-Error handling is thoroughly tested:
+Simplified testing approach:
 
-1. **Unit Tests**: Test each error condition
-2. **Integration Tests**: Test error propagation
-3. **End-to-End Tests**: Test user-facing error messages
+### 1. Unit Tests
+
+```python
+def test_not_git_repository():
+    """Test error when CWD is not a git repository."""
+    with temporary_directory() as temp_dir:
+        os.chdir(temp_dir)
+        
+        # Should fail - not a git repo
+        is_valid, error = validate_cwd_for_git_operation()
+        assert not is_valid
+        assert "not a git repository" in error["error"]
+```
+
+### 2. Permission Tests
+
+```python
+@patch("os.access")
+def test_no_read_access(mock_access):
+    """Test error when CWD has no read access."""
+    mock_access.return_value = False
+    
+    is_valid, error = validate_cwd_for_operation()
+    assert not is_valid
+    assert "No read access" in error["error"]
+```
+
+### 3. Edge Case Tests
+
+```python
+def test_git_operations_in_git_repo():
+    """Test successful validation in git repository."""
+    with temporary_git_repo() as repo:
+        os.chdir(repo.working_dir)
+        
+        # Should succeed
+        is_valid, error = validate_cwd_for_git_operation()
+        assert is_valid
+        assert error is None
+```
+
+## Benefits of Simplified Error Handling
+
+1. **Fewer Error Cases**: Eliminates path-related errors entirely
+2. **Clearer Messages**: Always about current directory
+3. **Easier Testing**: No complex path scenarios to test
+4. **Better Security**: No information leakage about filesystem
+5. **Simpler Code**: Less error handling logic needed

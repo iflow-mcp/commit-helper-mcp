@@ -1,237 +1,307 @@
-# FAQ & Troubleshooting Guide
+# FAQ & Troubleshooting Guide: Security-Focused CWD Operations
 
 ## Frequently Asked Questions
 
-### Q1: Will this break my existing code?
+### Q1: Why can't I specify a repository path anymore?
 
-**A:** No! The Global Context Provider is designed with full backward compatibility. All existing code that passes explicit `repo_path` parameters will continue to work exactly as before. The context provider only activates when `repo_path` is not provided.
+**A:** This is a deliberate security decision. By restricting all operations to the current working directory, we eliminate entire categories of security vulnerabilities including path traversal attacks and unauthorized directory access. You must now `cd` to the directory you want to work with before running commands.
 
-### Q2: How does the context provider determine which repository to use?
+### Q2: How do I work with multiple repositories?
 
-**A:** The context provider uses a priority system:
-1. **Explicit parameter** - If you pass `repo_path`, it always takes precedence
-2. **MCP client context** - If the client provides repository information
-3. **Environment variable** - `COMMITIZEN_REPO_PATH` if set
-4. **Current directory** - Falls back to where the MCP server is running
+**A:** You need to change directories between operations:
 
-### Q3: What happens if I'm not in a git repository?
+```bash
+# Old way (v1.x)
+commit_helper get_git_status --repo-path /repo1
+commit_helper get_git_status --repo-path /repo2
 
-**A:** The context provider handles this gracefully:
-- For git-specific operations: Returns a clear error message with suggestions
-- For general operations: May work with limited functionality
-- The error response includes recovery suggestions like "Run 'git init' to initialize a repository"
+# New way (v2.0)
+cd /repo1 && commit_helper get_git_status
+cd /repo2 && commit_helper get_git_status
+```
 
-### Q4: Can I use different repositories in the same session?
+For scripts, save and restore the original directory:
+```bash
+ORIGINAL_DIR=$(pwd)
+cd /repo1 && commit_helper get_git_status
+cd /repo2 && commit_helper get_git_status
+cd "$ORIGINAL_DIR"
+```
 
-**A:** Yes! You have several options:
-- Pass explicit `repo_path` to override the context
-- Set `COMMITIZEN_REPO_PATH` environment variable
-- Use the context provider's API to switch contexts programmatically
+### Q3: What happened to the COMMITIZEN_REPO_PATH environment variable?
 
-### Q5: How does this work with parallel/concurrent operations?
+**A:** It has been completely removed. Environment variables are a potential security risk as they can be manipulated to access unintended directories. All operations now work exclusively on the current working directory.
 
-**A:** The Thread-Local Singleton pattern ensures each thread has its own isolated context. This means:
-- Parallel tests won't interfere with each other
-- Concurrent operations can work on different repositories
-- Each thread maintains its own repository context
+### Q4: Will my existing scripts break?
+
+**A:** Yes, this is a breaking change. Any code that passes `repo_path` parameters or relies on environment variables will need to be updated. See the migration guide for detailed instructions.
+
+### Q5: Can I still use this in CI/CD pipelines?
+
+**A:** Yes! CI/CD pipelines typically already change to the correct directory before running commands. You may need to update your pipeline scripts:
+
+```yaml
+# Old GitHub Actions example
+- name: Generate commit message
+  run: commit_helper generate_commit_message --repo-path ${{ github.workspace }}
+
+# New GitHub Actions example
+- name: Generate commit message
+  working-directory: ${{ github.workspace }}
+  run: commit_helper generate_commit_message
+```
+
+### Q6: Is this less convenient than before?
+
+**A:** For single-repository workflows, there's no change in convenience. For multi-repository workflows, yes, it requires explicit directory changes. However, this trade-off provides significant security benefits and makes the operation scope explicit and clear.
 
 ## Common Issues & Solutions
 
-### Issue 1: "Repository path does not exist"
+### Issue 1: "TypeError: got an unexpected keyword argument 'repo_path'"
+
+**Symptoms:**
+```python
+TypeError: get_git_status() got an unexpected keyword argument 'repo_path'
+```
+
+**Cause:** You're trying to use the old API with `repo_path` parameters.
+
+**Solution:** Remove all `repo_path` parameters from your tool calls:
+```python
+# Old
+result = get_git_status(repo_path="/some/path")
+
+# New
+os.chdir("/some/path")
+result = get_git_status()
+```
+
+### Issue 2: "Current directory is not a git repository"
 
 **Symptoms:**
 ```json
 {
   "success": false,
-  "error": "Repository path does not exist: /some/path",
+  "error": "Current directory is not a git repository",
   "error_type": "RepositoryError"
 }
 ```
 
 **Solutions:**
-1. Verify the path exists: `ls -la /some/path`
-2. Check for typos in the path
-3. Ensure you're using absolute paths
-4. Set `COMMITIZEN_REPO_PATH` to the correct path
+1. Ensure you're in the correct directory: `pwd`
+2. Check if it's a git repository: `ls -la .git`
+3. Initialize git if needed: `git init`
+4. Change to the correct directory: `cd /path/to/repo`
 
-### Issue 2: "No read access to repository"
+### Issue 3: "No read access to current working directory"
 
 **Symptoms:**
 ```json
 {
   "success": false,
-  "error": "No read access to repository: /restricted/path",
+  "error": "No read access to current working directory",
   "error_type": "RepositoryError"
 }
 ```
 
 **Solutions:**
-1. Check file permissions: `ls -la /restricted/path`
-2. Fix permissions: `chmod +r /restricted/path`
-3. Run the MCP server with appropriate user permissions
-4. Use `sudo` if necessary (not recommended for production)
+1. Check permissions: `ls -la .`
+2. Fix permissions: `chmod +r .`
+3. Ensure you have proper user permissions
+4. Check if the directory still exists
 
-### Issue 3: "Not a git repository"
-
-**Symptoms:**
-```json
-{
-  "success": false,
-  "error": "Not a git repository - git operations not available",
-  "error_type": "RepositoryError"
-}
-```
-
-**Solutions:**
-1. Initialize git: `git init`
-2. Verify .git directory exists: `ls -la .git`
-3. Check if you're in a subdirectory of a git repo
-4. Use a tool that doesn't require git
-
-### Issue 4: Context not updating after environment change
+### Issue 4: Environment variable not working
 
 **Symptoms:**
-- Changed `COMMITIZEN_REPO_PATH` but still using old path
-- Context seems "stuck" on previous repository
+- Setting `COMMITIZEN_REPO_PATH` has no effect
+- Operations still use current directory
 
-**Solutions:**
-```python
-# Reset the context provider
-from commit_helper_mcp.context.provider import context_provider
-context_provider.reset()
+**Explanation:** This is expected behavior. Environment variables are no longer supported for security reasons. You must change to the target directory.
 
-# Or restart the MCP server
-```
-
-### Issue 5: Tests interfering with each other
+### Issue 5: Multi-repository scripts failing
 
 **Symptoms:**
-- Tests pass individually but fail when run together
-- Random test failures
-- Context bleeding between tests
+- Scripts that process multiple repositories no longer work
+- Only the first repository is processed
 
-**Solutions:**
+**Solution:** Update your scripts to change directories:
 ```python
-# Use the test fixture properly
-@pytest.fixture(autouse=True)
-def reset_context():
-    """Reset context before and after each test."""
-    TestableGlobalContextProvider.reset()
-    yield
-    TestableGlobalContextProvider.reset()
+# Old approach
+for repo in repos:
+    process_repo(repo_path=repo)
 
-# Or use the context manager
-def test_something():
-    with temporary_provider(repository_path="/test/path"):
-        # Test code here
-        pass
+# New approach
+original_dir = os.getcwd()
+try:
+    for repo in repos:
+        os.chdir(repo)
+        process_repo()
+finally:
+    os.chdir(original_dir)
 ```
 
-## Debugging Tips
+## Migration Troubleshooting
 
-### 1. Enable Debug Logging
+### Problem: Large codebase with many repo_path uses
 
+**Solution:** Use a systematic approach:
+1. Search for all `repo_path` occurrences
+2. Create a wrapper function for migration period
+3. Update code incrementally
+4. Test thoroughly
+
+Example wrapper:
 ```python
-import logging
-logging.getLogger("commit_helper_mcp.context").setLevel(logging.DEBUG)
+def migrate_tool_call(tool_func, repo_path=None, **kwargs):
+    """Temporary wrapper for migration."""
+    if repo_path:
+        original = os.getcwd()
+        try:
+            os.chdir(repo_path)
+            return tool_func(**kwargs)
+        finally:
+            os.chdir(original)
+    else:
+        return tool_func(**kwargs)
 ```
 
-### 2. Inspect Current Context
+### Problem: CI/CD pipeline failures
 
-```python
-from commit_helper_mcp.context.provider import context_provider
-
-# Get current context
-context = context_provider.get_context()
-print(f"Repository: {context.repository_path}")
-print(f"Valid: {context.is_valid}")
-print(f"Git enabled: {context.git_enabled}")
-print(f"Error: {context.validation_error}")
+**Solution:** Update pipeline configurations:
+```yaml
+# Update working directory in steps
+steps:
+  - name: Checkout
+    uses: actions/checkout@v2
+  
+  - name: Run commit helper
+    working-directory: ${{ github.workspace }}
+    run: |
+      commit_helper get_git_status
+      commit_helper generate_commit_message
 ```
 
-### 3. Check Thread Information
+### Problem: Docker container issues
 
-```python
-import threading
-print(f"Current thread: {threading.current_thread().name}")
-print(f"Thread ID: {threading.get_ident()}")
+**Solution:** Set WORKDIR in Dockerfile:
+```dockerfile
+FROM python:3.13
+WORKDIR /app
+COPY . .
+# Commands will run in /app directory
+RUN commit_helper validate_commit_readiness
 ```
 
-### 4. Verify Environment Variables
+## Security Benefits Explained
 
-```python
-import os
-print(f"COMMITIZEN_REPO_PATH: {os.environ.get('COMMITIZEN_REPO_PATH', 'Not set')}")
-print(f"Current directory: {os.getcwd()}")
-```
+### Why CWD-Only?
+
+1. **Prevents Path Traversal**: Cannot access `../../../etc/passwd`
+2. **Explicit Scope**: Always clear which directory is being operated on
+3. **No Hidden State**: No environment variables or context that could be manipulated
+4. **Audit Trail**: Directory changes are explicit in logs
+
+### What attacks does this prevent?
+
+1. **Path Traversal Attacks**: Cannot access parent directories
+2. **Environment Variable Injection**: No environment variables used
+3. **Confused Deputy**: Tool cannot be tricked into accessing wrong directory
+4. **Directory Hijacking**: Explicit directory changes are visible
 
 ## Performance Considerations
 
-### Repository Validation Overhead
+### Is it slower?
 
-**Issue:** Validation happens on every operation
+**No**, it's actually faster:
+- No path resolution logic
+- No environment variable checks
+- No context provider overhead
+- Direct operation on CWD
 
-**Solution:** Implement caching (shown in code examples) or use explicit `repo_path` for performance-critical paths
+### Benchmarks
 
-### Thread-Local Storage
-
-**Issue:** Memory usage in long-running processes with many threads
-
-**Solution:** Periodically reset unused contexts:
 ```python
-# In a cleanup task
-TestableGlobalContextProvider.reset()
+# Old approach: ~5ms overhead
+- Check explicit parameter
+- Check environment variable
+- Check context provider
+- Validate path
+- Execute
+
+# New approach: ~1ms overhead
+- Validate CWD
+- Execute
 ```
-
-## Migration Checklist
-
-When migrating existing code:
-
-- [ ] Make `repo_path` optional in tool signatures
-- [ ] Add validation before using the path
-- [ ] Update documentation to mention automatic detection
-- [ ] Add tests for both explicit and automatic paths
-- [ ] Consider adding context-aware features
-- [ ] Update error messages to be more helpful
 
 ## Best Practices
 
-1. **Always validate before operations**
-   ```python
-   if repo_path is None:
-       is_valid, error_response = validate_git_for_operation()
-       if not is_valid:
-           return error_response
-   ```
+### 1. Always restore original directory
+```python
+original = os.getcwd()
+try:
+    os.chdir(target_dir)
+    # Do work
+finally:
+    os.chdir(original)
+```
 
-2. **Provide helpful error messages**
-   ```python
-   error_response["suggestions"] = [
-       "Ensure you're in a git repository",
-       "Check file permissions"
-   ]
-   ```
+### 2. Use context managers
+```python
+from contextlib import contextmanager
 
-3. **Use appropriate validation level**
-   - `validate_repository_for_operation()` - Basic directory access
-   - `validate_git_for_operation()` - Requires git repository
+@contextmanager
+def in_directory(path):
+    original = os.getcwd()
+    try:
+        os.chdir(path)
+        yield
+    finally:
+        os.chdir(original)
 
-4. **Test with various contexts**
-   - Valid git repository
-   - Non-git directory
-   - Invalid path
-   - No permissions
-   - Nested repositories
+# Usage
+with in_directory("/path/to/repo"):
+    result = get_git_status()
+```
+
+### 3. Clear error handling
+```python
+try:
+    os.chdir(repo_path)
+except FileNotFoundError:
+    print(f"Repository not found: {repo_path}")
+except PermissionError:
+    print(f"No access to: {repo_path}")
+```
+
+### 4. Document directory requirements
+```python
+def my_script():
+    """
+    Script to process repository.
+    
+    Must be run from repository root directory.
+    """
+    if not os.path.exists(".git"):
+        raise RuntimeError("Must be run from repository root")
+```
 
 ## Getting Help
 
 If you encounter issues not covered here:
 
-1. Check the debug logs
-2. Verify your environment setup
-3. Review the test examples
-4. Open an issue with:
-   - Error message
-   - Context information (use debug inspection)
-   - Minimal reproduction code
-   - Environment details
+1. **Check current directory**: `pwd`
+2. **Verify it's a git repo**: `git status`
+3. **Check permissions**: `ls -la`
+4. **Review error messages**: They now clearly indicate CWD issues
+5. **Read migration guide**: See `MIGRATION_v2.md`
+
+## Summary
+
+The security-focused CWD-only approach:
+- **Eliminates** path-based security vulnerabilities
+- **Simplifies** the codebase significantly
+- **Requires** explicit directory navigation
+- **Provides** clear, predictable behavior
+- **Improves** overall system security
+
+While it requires changes to existing workflows, the security and simplicity benefits make it worthwhile.

@@ -1,208 +1,241 @@
-# Testing Strategy: Global Context Provider
+# Testing Strategy: Security-Focused CWD Operations
 
 ## Overview
 
-Testing the Global Context Provider requires a comprehensive approach that covers unit tests, integration tests, end-to-end tests, and performance tests. The singleton pattern presents unique challenges that require careful test isolation.
+Testing the security-focused repository manager is significantly simpler than testing a flexible context provider. With all operations restricted to the current working directory, tests focus on CWD validation and error handling rather than complex path resolution scenarios.
 
 ## Test Categories
 
 ### 1. Unit Tests
 
-Unit tests focus on testing individual components in isolation:
+Unit tests focus on the simplified components:
 
 #### Core Functionality Tests
-- Test singleton pattern implementation
-- Test repository path detection from environment variables
-- Test repository path detection from current working directory
-- Test repository validation for various scenarios
-- Test git repository detection
-- Test context update methods
-- Test client info handling
+- Test CWD validation logic
+- Test git repository detection in CWD
+- Test permission checking for CWD
+- Test error message generation
 
 #### Validation Method Tests
-- Test `validate_repository_for_operation()` with valid/invalid repositories
-- Test `validate_git_for_operation()` with git/non-git repositories
-- Test repository status reporting
+- Test `validate_cwd_for_operation()` with valid/invalid CWD
+- Test `validate_cwd_for_git_operation()` with git/non-git CWD
+- Test CWD status reporting
 
-#### Convenience Function Tests
-- Test `get_repository_path()` function
-- Test `validate_repository_for_operation()` helper function
-- Test `validate_git_for_operation()` helper function
+#### Manager Tests
+- Test `SecureRepositoryManager` initialization
+- Test `get_repository_path()` always returns CWD
+- Test validation methods
 
 ### 2. Integration Tests
 
-Integration tests verify the context provider works correctly with other components:
+Integration tests verify CWD-only operations:
 
 #### Tool Integration Tests
-- Test MCP tools using context provider for repository path
-- Test error handling in tools when context provider reports invalid repository
-- Test tools with explicit repository path parameter (should override context)
-- Test tools with environment variable set (should use environment)
+- Test MCP tools work with CWD
+- Test error handling when CWD is invalid
+- Test tools cannot accept path parameters
+- Test environment variables are ignored
 
 #### Service Integration Tests
-- Test integration with CommitzenService
-- Test integration with GitPythonCore
-- Test integration with RepositoryManager
+- Test services only use CWD
+- Test service initialization without path parameters
+- Test error propagation from services
 
-#### MCP Server Integration Tests
-- Test `handle_connect()` updates context with client info
-- Test client-provided repository path overrides defaults
-- Test tool registration with context-aware implementations
+#### Security Tests
+- Verify tools cannot access other directories
+- Test that path parameters are rejected
+- Ensure environment variables have no effect
 
 ### 3. End-to-End Tests
 
-End-to-end tests verify the entire system works together:
+End-to-end tests with real directories:
 
 #### Real Repository Tests
-- Test with actual git repositories
-- Test with non-git directories
-- Test with invalid paths
+- Test with CWD as git repository
+- Test with CWD as non-git directory
+- Test directory navigation workflows
 
 #### Tool Execution Tests
-- Test git tools using context provider with real repositories
-- Test message tools using context provider
-- Test workflow tools using context provider
+- Test git tools in git repositories
+- Test message generation in valid repos
+- Test workflow tools with CWD
 
 #### Error Handling Tests
-- Test graceful degradation with invalid repositories
+- Test operations in non-git directories
 - Test helpful error messages
 - Test recovery suggestions
-- Test permission denied errors (no read access to repository)
-- Test handling of restricted system directories
-- Test appropriate error messages for permission issues
 
 ### 4. Performance Tests
 
-Performance tests ensure the context provider doesn't introduce overhead:
+Simplified performance testing:
 
-#### Initialization Performance
-- Measure context provider initialization time
-- Verify singleton pattern prevents redundant initialization
-
-#### Caching Performance
-- Test repeated validation calls don't re-validate unnecessarily
-- Test repository status caching
+#### Validation Performance
+- Measure CWD validation time
+- Verify minimal overhead
 
 #### Tool Execution Performance
-- Compare performance with/without context provider
-- Measure overhead of context validation
+- Compare with previous implementation
+- Ensure no performance regression
 
-### 5. Edge Case Tests
+### 5. Security Tests
 
-Edge case tests verify the system handles unusual situations:
+Critical security validation:
 
-#### Path Edge Cases
-- Test with unusual paths (spaces, special characters)
-- Test with very long paths
-- Test with relative paths
+#### Path Restriction Tests
+- Verify operations limited to CWD
+- Test rejection of path traversal attempts
+- Ensure no filesystem information leakage
 
-#### Environment Edge Cases
-- Test with conflicting environment variables
-- Test with invalid environment variable values
+#### Environment Isolation Tests
+- Test environment variables are ignored
+- Verify no external configuration affects operations
 
-#### Concurrency Tests
-- Test context provider with concurrent tool calls
-- Test thread safety of singleton pattern
+### 6. Migration Tests
 
-### 6. Mock-Based Tests
+Tests for migration scenarios:
 
-Mock-based tests isolate components for focused testing:
+#### Breaking Change Tests
+- Test old API calls fail appropriately
+- Verify clear migration error messages
+- Test documentation examples
 
-#### Filesystem Mocks
-- Mock filesystem operations to test without actual files
-- Test various filesystem error conditions
-- Test permission denied scenarios (no read access)
-- Test permission denied for write operations
-- Test handling of restricted directories
+## Test Implementation
 
-#### Service Mocks
-- Mock services to test context provider integration
-- Test service initialization with context-provided paths
-
-#### MCP Client Mocks
-- Mock client connections with various context information
-- Test client-provided repository information handling
-
-## Test Implementation Approach
-
-1. **Fixture-Based Setup**: Use pytest fixtures for test setup and teardown
-2. **Dependency Injection**: Use patch/mock to inject dependencies
-3. **Isolation**: Reset context provider between tests
-4. **Comprehensive Coverage**: Test all code paths and error conditions
-5. **Real-World Scenarios**: Include tests with actual repositories
-
-## Test Organization
+### Simplified Test Structure
 
 ```
 tests/
 ├── unit/
-│   └── context/
-│       ├── test_context_provider.py       # Unit tests for provider
-│       └── test_convenience_functions.py  # Tests for helper functions
+│   └── security/
+│       ├── test_secure_repository_manager.py
+│       └── test_cwd_validation.py
 ├── integration/
-│   └── context/
-│       ├── test_tool_integration.py       # Tests with MCP tools
-│       └── test_service_integration.py    # Tests with services
+│   └── security/
+│       ├── test_cwd_only_tools.py
+│       └── test_security_restrictions.py
 └── end_to_end/
-    └── context/
-        ├── test_real_repositories.py      # Tests with real repos
-        └── test_error_handling.py         # Error handling tests
+    └── security/
+        ├── test_real_cwd_operations.py
+        └── test_migration_scenarios.py
 ```
 
-## Key Testing Considerations
-
-1. **Reset Between Tests**: The singleton pattern requires careful state management between tests
-2. **Environment Variables**: Tests must manage environment variables carefully
-3. **Filesystem Access**: Some tests require real filesystem access, others should use mocks
-4. **Error Injection**: Deliberately inject errors to test handling
-5. **Performance Measurement**: Include timing assertions for performance-critical paths
-
-## Test Isolation Strategies
-
-### Pytest Fixture for Isolation
+### Example Unit Test
 
 ```python
-@pytest.fixture
-def isolated_provider():
-    """Provide isolated context provider for testing."""
-    # Store original
-    original = GlobalContextProvider._instance
+class TestSecureRepositoryManager:
+    """Test the security-focused repository manager."""
     
-    # Reset for test
-    GlobalContextProvider._instance = None
+    def test_always_uses_cwd(self):
+        """Test manager always returns current working directory."""
+        manager = SecureRepositoryManager()
+        assert manager.get_repository_path() == os.getcwd()
     
-    # Create test instance
-    test_instance = GlobalContextProvider()
+    def test_validates_cwd_is_directory(self):
+        """Test validation of current working directory."""
+        with temporary_directory() as temp_dir:
+            os.chdir(temp_dir)
+            manager = SecureRepositoryManager()
+            assert manager._context.is_valid_directory
     
-    # Yield to test
-    yield test_instance
-    
-    # Restore original
-    GlobalContextProvider._instance = original
+    def test_detects_git_repository(self):
+        """Test git repository detection in CWD."""
+        with temporary_git_repo() as repo:
+            os.chdir(repo.working_dir)
+            manager = SecureRepositoryManager()
+            assert manager._context.is_git_repository
 ```
 
-### Context Manager for Temporary Replacement
+### Example Integration Test
 
 ```python
-@contextmanager
-def temporary_provider(**context_params):
-    """Temporarily replace global provider with test instance."""
-    original = GlobalContextProvider._instance
+class TestCWDOnlyTools:
+    """Test tools only operate on CWD."""
     
-    # Create new provider with specified context
-    GlobalContextProvider._instance = None
-    provider = GlobalContextProvider()
-    if context_params:
-        provider._context = RepositoryContext(**context_params)
+    def test_tool_uses_cwd(self):
+        """Test tool operates on current directory."""
+        with temporary_git_repo() as repo:
+            os.chdir(repo.working_dir)
+            
+            # Tool should work without parameters
+            result = get_git_status()
+            assert result["success"] is True
+            assert result["repository_path"] == repo.working_dir
     
-    # Replace global instance
-    GlobalContextProvider._instance = provider
-    
-    try:
-        yield provider
-    finally:
-        # Restore original
-        GlobalContextProvider._instance = original
+    def test_tool_rejects_path_parameter(self):
+        """Test tool cannot accept path parameter."""
+        # In new design, tools don't have path parameters
+        # This test verifies the API change
+        with pytest.raises(TypeError):
+            get_git_status(repo_path="/some/path")
 ```
 
-This comprehensive testing approach ensures the Global Context Provider works correctly, handles errors gracefully, and integrates properly with all components of the system.
+### Example Security Test
+
+```python
+class TestSecurityRestrictions:
+    """Test security restrictions are enforced."""
+    
+    def test_cannot_access_parent_directory(self):
+        """Test operations cannot access parent directories."""
+        with temporary_directory() as temp_dir:
+            sub_dir = os.path.join(temp_dir, "subdir")
+            os.makedirs(sub_dir)
+            os.chdir(sub_dir)
+            
+            # Operations should only see current directory
+            result = list_files()
+            assert temp_dir not in str(result)
+    
+    def test_environment_variable_ignored(self):
+        """Test COMMITIZEN_REPO_PATH is ignored."""
+        with temporary_directory() as temp_dir:
+            other_dir = os.path.join(temp_dir, "other")
+            os.makedirs(other_dir)
+            
+            # Set environment variable
+            os.environ["COMMITIZEN_REPO_PATH"] = other_dir
+            
+            # Should still use CWD
+            os.chdir(temp_dir)
+            manager = SecureRepositoryManager()
+            assert manager.get_repository_path() == temp_dir
+            assert manager.get_repository_path() != other_dir
+```
+
+## Key Testing Simplifications
+
+### 1. No Path Mocking
+- Tests always use actual CWD
+- No complex path resolution to test
+- Simpler test setup and teardown
+
+### 2. Fewer Error Cases
+- No "path not found" errors
+- No path traversal scenarios
+- Focus on CWD validation only
+
+### 3. Clearer Test Intent
+- Each test has single responsibility
+- No parameter variations to test
+- Security focus is explicit
+
+### 4. Faster Test Execution
+- No environment variable manipulation
+- Fewer test permutations
+- Simpler validation logic
+
+## Test Coverage Goals
+
+1. **100% Coverage**: All CWD validation paths
+2. **Security Validation**: Verify all restrictions
+3. **Error Messages**: Test all error scenarios
+4. **Migration Path**: Validate breaking changes
+5. **Performance**: No regression from simplification
+
+## Benefits of Simplified Testing
+
+1. **Fewer Tests Needed**: Eliminated path-related test cases
+2. **Clearer Tests**: Each test has obvious purpose
+3. **Faster Execution**: Less setup and teardown
+4. **Better Security**: Explicit security validation
+5. **Easier Maintenance**: Simpler test infrastructure

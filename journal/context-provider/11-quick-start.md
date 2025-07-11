@@ -1,232 +1,220 @@
-# Quick Start Guide: Global Context Provider
+# Quick Start Guide: Security-Focused CWD Operations
 
 ## For Users
 
-### What Changes for You?
+### What's Changed?
 
-**Nothing!** If you're already using Commit Helper MCP, everything continues to work exactly as before. The Global Context Provider is fully backward compatible.
+**BREAKING CHANGE**: For security reasons, all operations now work ONLY on the current working directory:
+- ❌ No more `repo_path` parameters
+- ❌ No more `COMMITIZEN_REPO_PATH` environment variable
+- ✅ You must `cd` to your repository before running commands
 
-### New Capability: Automatic Repository Detection
-
-You can now omit the repository path in your operations:
-
-```python
-# Old way (still works)
-result = commit_helper.get_git_status(repo_path="/path/to/repo")
-
-# New way (automatic detection)
-result = commit_helper.get_git_status()
-```
-
-### Setting Default Repository
-
-Set the `COMMITIZEN_REPO_PATH` environment variable:
+### Basic Usage
 
 ```bash
-export COMMITIZEN_REPO_PATH=/path/to/your/repo
+# Old way (v1.x) - NO LONGER WORKS
+commit_helper get_git_status --repo-path /path/to/repo
+
+# New way (v2.0) - REQUIRED
+cd /path/to/repo
+commit_helper get_git_status
+```
+
+### Quick Migration
+
+1. **Remove all `repo_path` parameters**
+2. **Remove `COMMITIZEN_REPO_PATH` from your environment**
+3. **Add `cd` commands before operations**
+
+### Example Workflow
+
+```bash
+# Navigate to your repository
+cd ~/projects/my-repo
+
+# All commands now work on current directory
+commit_helper get_git_status
+commit_helper generate_commit_message --type feat --subject "Add new feature"
+commit_helper validate_commit_message --message "feat: Add new feature"
 ```
 
 ## For Developers
 
-### 1. Making a Tool Context-Aware (5 minutes)
+### 1. Updating Your Code (2 minutes)
 
-Transform an existing tool to use automatic repository detection:
+Remove all `repo_path` parameters from your code:
 
 ```python
-# Step 1: Import helpers
-from ..context.provider import get_repository_path, validate_git_for_operation
+# ❌ OLD - This will fail
+result = commit_helper.get_git_status(repo_path="/some/path")
 
-# Step 2: Make repo_path optional
-@mcp.tool()
-def your_tool(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Your tool with automatic repository detection."""
-    
-    # Step 3: Add validation
-    if repo_path is None:
-        is_valid, error_response = validate_git_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
-    
-    # Step 4: Use repo_path as before
-    return your_implementation(repo_path)
+# ✅ NEW - Change directory first
+import os
+os.chdir("/some/path")
+result = commit_helper.get_git_status()
 ```
 
-### 2. Testing Your Context-Aware Tool (3 minutes)
+### 2. Updating Scripts (3 minutes)
 
-```python
-def test_your_tool_with_context():
-    """Test with automatic repository detection."""
-    # Set up test context
-    with temporary_provider(
-        repository_path="/test/repo",
-        is_valid=True,
-        is_git_repository=True
-    ):
-        # Call without repo_path
-        result = your_tool()
-        assert result["success"] is True
+Update your shell scripts:
 
-def test_your_tool_with_explicit_path():
-    """Test with explicit path (backward compatibility)."""
-    result = your_tool(repo_path="/explicit/path")
-    assert result["repository_path"] == "/explicit/path"
+```bash
+#!/bin/bash
+# ❌ OLD SCRIPT
+commit_helper analyze_repository_health --repo-path /repo1
+commit_helper analyze_repository_health --repo-path /repo2
+
+# ✅ NEW SCRIPT
+cd /repo1 && commit_helper analyze_repository_health
+cd /repo2 && commit_helper analyze_repository_health
 ```
 
-### 3. Handling Different Repository Types
+### 3. Multi-Repository Helper (5 minutes)
+
+Create a helper function for multi-repository operations:
 
 ```python
-from ..context.provider import context_provider
+from contextlib import contextmanager
+import os
 
-@mcp.tool()
-def smart_tool(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Tool that adapts to repository type."""
-    if repo_path is None:
-        # Basic validation for any directory
-        is_valid, error_response = validate_repository_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
-    
-    # Get full context
-    context = context_provider.get_context()
-    
-    if context.is_git_repository:
-        # Full git functionality
-        return git_implementation(repo_path)
-    else:
-        # Degraded functionality for non-git
-        return basic_implementation(repo_path)
+@contextmanager
+def in_repository(repo_path):
+    """Context manager for repository operations."""
+    original = os.getcwd()
+    try:
+        os.chdir(repo_path)
+        yield
+    finally:
+        os.chdir(original)
+
+# Usage
+repos = ["/repo1", "/repo2", "/repo3"]
+for repo in repos:
+    with in_repository(repo):
+        result = commit_helper.get_git_status()
+        print(f"{repo}: {result}")
 ```
 
 ## Common Patterns
 
-### Pattern 1: Git-Only Tools
+### Pattern 1: Single Repository
 
 ```python
-@mcp.tool()
-def git_only_tool(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Tool that requires git repository."""
-    if repo_path is None:
-        # Validate git repository
-        is_valid, error_response = validate_git_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
+# Simple - just ensure you're in the right directory
+os.chdir("/path/to/repo")
+result = commit_helper.generate_commit_message(
+    type="feat",
+    subject="Add new feature"
+)
+```
+
+### Pattern 2: Multiple Repositories
+
+```python
+def process_repositories(repo_paths):
+    """Process multiple repositories."""
+    original_dir = os.getcwd()
+    results = {}
     
-    # Git operations...
-```
-
-### Pattern 2: Tools with Graceful Degradation
-
-```python
-@mcp.tool()
-def flexible_tool(repo_path: Optional[str] = None) -> Dict[str, Any]:
-    """Tool that works with or without git."""
-    if repo_path is None:
-        # Basic validation only
-        is_valid, error_response = validate_repository_for_operation()
-        if not is_valid:
-            return error_response
-        repo_path = get_repository_path()
+    try:
+        for repo_path in repo_paths:
+            os.chdir(repo_path)
+            results[repo_path] = commit_helper.get_git_status()
+    finally:
+        os.chdir(original_dir)
     
-    # Check git availability
-    context = context_provider.get_context()
-    if context.is_git_repository:
-        # Enhanced features
-        pass
-    else:
-        # Basic features
-        pass
+    return results
 ```
 
-### Pattern 3: Multi-Repository Operations
+### Pattern 3: CI/CD Integration
 
-```python
-@mcp.tool()
-def compare_repositories(
-    repo1: Optional[str] = None,
-    repo2: Optional[str] = None
-) -> Dict[str, Any]:
-    """Compare two repositories."""
-    # Use context for first repo if not provided
-    if repo1 is None:
-        is_valid, error = validate_repository_for_operation()
-        if not is_valid:
-            return error
-        repo1 = get_repository_path()
-    
-    # Require explicit second repo
-    if repo2 is None:
-        return create_error_response(
-            ValidationError("Second repository must be specified")
-        )
-    
-    # Compare repos...
+```yaml
+# GitHub Actions
+- name: Generate commit message
+  working-directory: ${{ github.workspace }}
+  run: |
+    commit_helper generate_commit_message \
+      --type feat \
+      --subject "Automated update"
+
+# GitLab CI
+generate_commit:
+  script:
+    - cd $CI_PROJECT_DIR
+    - commit_helper generate_commit_message --type feat --subject "Update"
 ```
 
-## Validation Levels
+## Error Handling
 
-Choose the appropriate validation for your tool:
+### Common Errors and Solutions
 
-| Validation Function | Use When | Checks |
-|-------------------|----------|---------|
-| `validate_repository_for_operation()` | Tool works with any directory | Path exists, is directory, has read access |
-| `validate_git_for_operation()` | Tool requires git | All above + is git repository |
+| Error | Solution |
+|-------|----------|
+| `TypeError: got an unexpected keyword argument 'repo_path'` | Remove the `repo_path` parameter |
+| `Current directory is not a git repository` | `cd` to a git repository first |
+| `No read access to current working directory` | Check directory permissions |
 
-## Error Handling Best Practices
+### Quick Validation
 
-### 1. Always Return Error Response
+Before running operations, validate your setup:
 
-```python
-if repo_path is None:
-    is_valid, error_response = validate_git_for_operation()
-    if not is_valid:
-        return error_response  # Don't raise exception
+```bash
+# Check current directory
+pwd
+
+# Verify it's a git repository
+git status
+
+# Test commit helper
+commit_helper get_git_status
 ```
 
-### 2. Add Context-Specific Suggestions
+## Migration Checklist
 
-```python
-if not is_valid:
-    # Enhance error with tool-specific help
-    error_response["suggestions"].append(
-        "This tool requires staged files. Use 'git add' first."
-    )
-    return error_response
-```
+- [ ] Remove all `repo_path` parameters from code
+- [ ] Remove `COMMITIZEN_REPO_PATH` from environment
+- [ ] Update all scripts to use `cd` commands
+- [ ] Update CI/CD pipelines
+- [ ] Test all workflows
+- [ ] Update documentation
 
-### 3. Log for Debugging
+## Why This Change?
 
-```python
-import logging
-logger = logging.getLogger(__name__)
+### Security Benefits
+- **No Path Traversal**: Cannot access `../../../etc/passwd`
+- **No Directory Hijacking**: Cannot be tricked into wrong directory
+- **Clear Audit Trail**: All directory changes are explicit
 
-if not is_valid:
-    logger.warning(f"Repository validation failed: {error_response}")
-    return error_response
-```
-
-## Testing Checklist
-
-When adding context support to a tool:
-
-- [ ] Test with no repo_path (uses context)
-- [ ] Test with explicit repo_path (overrides context)
-- [ ] Test with invalid repository
-- [ ] Test with non-git directory
-- [ ] Test with no read permissions
-- [ ] Test with COMMITIZEN_REPO_PATH set
-
-## Next Steps
-
-1. **Try it out**: Update one tool to use the context provider
-2. **Run tests**: Ensure backward compatibility
-3. **Iterate**: Add more context-aware features
-4. **Share feedback**: Report any issues or suggestions
+### Simplicity Benefits
+- **Less Code**: ~30% reduction in codebase
+- **Faster Operations**: No path resolution overhead
+- **Clearer Errors**: Always about current directory
 
 ## Need Help?
 
-- Check [FAQ & Troubleshooting](./10-faq-troubleshooting.md)
-- Review [Code Examples](./09-code-examples.md)
-- See [Architecture Diagrams](./08-architecture-diagrams.md)
+### Quick Debugging
+```bash
+# Where am I?
+pwd
+
+# Is this a git repo?
+ls -la .git
+
+# What's the error?
+commit_helper get_git_status
+```
+
+### Resources
+- [FAQ & Troubleshooting](./10-faq-troubleshooting.md)
+- [Code Examples](./09-code-examples.md)
+- [Migration Guide](./MIGRATION_v2.md)
+
+## Summary
+
+The new security-focused approach is simple:
+
+1. **Navigate**: `cd /path/to/repo`
+2. **Execute**: `commit_helper <command>`
+3. **No Parameters**: No `repo_path` needed
+
+While this requires updating existing code, the security and simplicity benefits make it worthwhile. The explicit directory navigation makes it always clear which repository you're operating on.

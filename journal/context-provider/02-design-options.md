@@ -1,4 +1,4 @@
-# Design Options: Global Context Provider
+# Design Options: Repository Context Management
 
 ## Option 1: Modify MCP Context to Include Repository Information
 
@@ -16,6 +16,7 @@
 - Requires changes to MCP clients
 - Not all clients may support this
 - Adds complexity to the MCP protocol
+- Still allows arbitrary path access
 
 ## Option 2: Make Repository Parameter Optional in All Tools
 
@@ -33,6 +34,7 @@
 - Doesn't centralize repository context
 - Each tool must handle the optional parameter
 - Limited context sharing between tools
+- Security risks remain
 
 ## Option 3: Create a Global Context Provider
 
@@ -50,6 +52,7 @@
 - Introduces global state
 - Potential testing challenges
 - Singleton pattern has known issues
+- Still allows path overrides
 
 ## Option 4: Thread-Local Context Provider
 
@@ -68,15 +71,47 @@
 - More complex implementation
 - Requires careful management in tests
 - Still uses singleton pattern (though thread-local)
+- Security concerns remain with path flexibility
+
+## Option 5: Security-Focused CWD-Only Operations (Recommended)
+
+### Approach
+- Remove all `repo_path` parameters from tools
+- Eliminate environment variable support
+- Restrict all operations to current working directory
+- Simplify architecture by removing path resolution
+
+### Pros
+- **Maximum Security**: Eliminates path traversal vulnerabilities
+- **Simplest Implementation**: No complex path resolution
+- **Clear Mental Model**: Always operates on CWD
+- **Easier Testing**: No path mocking needed
+- **Smaller Codebase**: Remove significant complexity
+
+### Cons
+- **Breaking Change**: Not backward compatible
+- **Less Flexible**: Users must change directories
+- **Multi-Repository Workflows**: Require explicit `cd` commands
 
 ## Evaluation
 
-After evaluating the options, **Option 4: Thread-Local Context Provider** emerges as the best approach because it:
+After evaluating all options, **Option 5: Security-Focused CWD-Only Operations** is recommended because it:
 
-1. Provides centralized repository context
-2. Ensures thread safety for parallel execution
-3. Supports isolated testing
-4. Maintains consistent behavior across tools
-5. Can be enhanced with testing hooks
+1. **Eliminates Security Risks**: No possibility of accessing arbitrary directories
+2. **Simplifies Architecture**: Removes all path resolution complexity
+3. **Provides Clear Behavior**: Always operates on current directory
+4. **Reduces Code Complexity**: Significant codebase simplification
+5. **Improves Maintainability**: Less code to maintain and test
 
-This approach combines the benefits of a global context provider with the isolation needed for testing and thread safety.
+While Options 1-4 provide various levels of flexibility, they all maintain the fundamental security risk of allowing operations on arbitrary filesystem locations. Option 5 trades this flexibility for security and simplicity, which aligns with security best practices.
+
+## Comparison Matrix
+
+| Feature | Option 1 | Option 2 | Option 3 | Option 4 | Option 5 |
+|---------|----------|----------|----------|----------|----------|
+| Security | Low | Low | Low | Low | **High** |
+| Simplicity | Medium | High | Medium | Low | **High** |
+| Flexibility | High | High | High | High | Low |
+| Breaking Change | No | No | No | No | Yes |
+| Testing Complexity | Medium | Low | Medium | High | **Low** |
+| Code Reduction | None | Minimal | Some | Some | **Significant** |

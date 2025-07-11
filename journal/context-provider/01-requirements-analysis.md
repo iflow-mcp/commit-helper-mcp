@@ -1,48 +1,57 @@
-# Requirements Analysis: Global Context Provider
+# Requirements Analysis: Security-Focused Repository Operations
 
 ## Problem Statement
 
-The current Commit Helper MCP design requires explicit repository path parameters for all git-related operations. This creates several issues:
+The current Commit Helper MCP design allows operations on arbitrary filesystem locations through explicit repository path parameters and environment variables. This creates significant security risks:
 
-1. **Repetitive Parameters**: Users must specify the same repository path for multiple operations
-2. **Inconsistent Defaults**: Different tools may handle missing parameters differently
-3. **Complex Tool Definitions**: Each tool must include repository path parameter handling
-4. **Limited Context Awareness**: Tools cannot leverage broader repository context
+1. **Security Vulnerability**: Services can operate on any accessible directory in the filesystem
+2. **Path Traversal Risk**: Potential for accessing sensitive directories
+3. **Complex Path Resolution**: Multiple sources of truth for repository location
+4. **Inconsistent Behavior**: Different tools may resolve paths differently
+
+## Security Requirements
+
+From a security perspective, the solution must:
+
+1. **Restrict Operations**: Only allow operations on the current working directory
+2. **Eliminate Parameters**: Remove all `repo_path` parameters from tools
+3. **Remove Environment Variables**: Eliminate `COMMITIZEN_REPO_PATH` and similar
+4. **Prevent Path Traversal**: Make it impossible to access other directories
 
 ## User Requirements
 
-From a user perspective, the ideal solution would:
+From a user perspective, the solution should:
 
-1. **Eliminate Repetition**: Automatically detect and use the current repository
-2. **Provide Consistency**: Use the same repository detection logic across all tools
-3. **Support Overrides**: Allow explicit repository paths when needed
-4. **Maintain Safety**: Validate repositories before operations
+1. **Be Predictable**: Always operate on the current directory
+2. **Be Explicit**: Require users to navigate to target directory
+3. **Provide Clear Errors**: Give helpful messages when not in valid repository
+4. **Support Workflows**: Enable multi-repository work through directory changes
 
 ## Technical Requirements
 
 From a technical perspective, the solution must:
 
-1. **Centralize Logic**: Provide a single source of truth for repository context
-2. **Handle Errors**: Gracefully handle invalid repositories
-3. **Support Testing**: Allow isolated testing without global state interference
-4. **Maintain Performance**: Add minimal overhead to operations
-5. **Thread Safety**: Support parallel execution in multi-threaded environments
+1. **Simplify Architecture**: Remove all path resolution logic
+2. **Use CWD Only**: All operations use `os.getcwd()`
+3. **Validate CWD**: Check current directory is valid before operations
+4. **Handle Errors**: Provide clear error messages for invalid directories
+5. **Support Testing**: Allow testing without complex path mocking
 
 ## Integration Requirements
 
 The solution must integrate with:
 
-1. **Existing MCP Tools**: Work with all current git-related tools
-2. **Error Handling System**: Use the existing error handling infrastructure
-3. **Repository Manager**: Leverage the existing repository validation logic
-4. **MCP Protocol**: Support context information from MCP clients
+1. **Existing MCP Tools**: Update all tools to remove path parameters
+2. **Error Handling System**: Use existing error response infrastructure
+3. **Service Layer**: Update services to only use CWD
+4. **Testing Framework**: Simplify tests to work with CWD
 
 ## Success Criteria
 
 The solution will be successful if it:
 
-1. Eliminates the need for explicit repository parameters in most cases
-2. Maintains backward compatibility with existing code
-3. Provides clear error messages for invalid repositories
-4. Can be thoroughly tested with isolated tests
-5. Adds minimal overhead to operations
+1. Eliminates all repository path parameters from tools
+2. Removes all environment variable dependencies
+3. Restricts all operations to current working directory
+4. Simplifies the codebase significantly
+5. Provides clear migration path for users
