@@ -80,3 +80,40 @@ jobs:
 
       - name: Run tests
         run: make test
+
+  pass:
+    name: Code Checks / Approve
+    runs-on: ubuntu-latest
+    needs: [lint, format, test]
+    if: ${{ success() }}  # Only run if all previous jobs succeeded
+    permissions:
+      contents: read
+    steps:
+      - name: All checks passed
+        run: |
+          echo "✅ All code checks have passed successfully!"
+          echo "- Linting: ✅"
+          echo "- Formatting: ✅" 
+          echo "- Tests: ✅"
+          echo ""
+          echo "🎉 Ready for merge!"
+
+  fail:
+    name: Code Checks / Reject
+    runs-on: ubuntu-latest
+    needs: [lint, format, test]
+    if: ${{ always() && (needs.lint.result == 'failure' || needs.format.result == 'failure' || needs.test.result == 'failure') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Check results and report failures
+        run: |
+          echo "❌ One or more code checks have failed!"
+          echo ""
+          echo "Check Results:"
+          echo "- Linting: ${{ needs.lint.result == 'success' && '✅' || '❌' }}"
+          echo "- Formatting: ${{ needs.format.result == 'success' && '✅' || '❌' }}"
+          echo "- Tests: ${{ needs.test.result == 'success' && '✅' || '❌' }}"
+          echo ""
+          echo "Please fix the failing checks before merging."
+          exit 1
