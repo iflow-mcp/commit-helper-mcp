@@ -37,6 +37,7 @@ The documentation shows the progression from a flexible context provider approac
 10. [FAQ & Troubleshooting](./10-faq-troubleshooting.md) - Security-focused Q&A
 11. [Quick Start Guide](./11-quick-start.md) - Migration guide for users
 12. [Security-Focused Architecture](./12-security-focused-architecture.md) - Detailed security design
+13. [Dev Dependency Approach](./13-dev-dependency-approach.md) - Recommended MCP integration method
 
 ## Key Outcomes
 

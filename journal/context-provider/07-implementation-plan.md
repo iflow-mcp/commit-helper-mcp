@@ -217,6 +217,12 @@ Update all tool documentation to remove `repo_path` parameters.
 
 Detailed guide for users migrating from v1.x to v2.0.
 
+### 6.4 Add Dev Dependency Documentation
+
+**File**: `journal/context-provider/13-dev-dependency-approach.md`
+
+Document the recommended approach of installing as a dev dependency for MCP integration.
+
 ## Implementation Timeline
 
 ### Day 1-2: Core Changes

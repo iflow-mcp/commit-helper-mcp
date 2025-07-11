@@ -55,6 +55,33 @@ cd "$ORIGINAL_DIR"
 
 **A:** For single-repository workflows, there's no change in convenience. For multi-repository workflows, yes, it requires explicit directory changes. However, this trade-off provides significant security benefits and makes the operation scope explicit and clear.
 
+### Q7: Should I install commit-helper-mcp globally or as a dev dependency?
+
+**A:** We recommend installing it as a dev dependency in each project. This approach:
+- Ensures proper access to your git repository
+- Maintains the security model (CWD-only operations)
+- Allows different projects to use different versions
+- Makes the dependency explicit and version-controlled
+
+See [Dev Dependency Approach](./13-dev-dependency-approach.md) for detailed instructions.
+
+### Q8: How do I configure the MCP server when using it as a dev dependency?
+
+**A:** Use `uv run` (or your package manager's equivalent) without isolation flags:
+
+```json
+{
+  "mcpServers": {
+    "commit-helper-mcp": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "commit_helper_mcp.main"]
+    }
+  }
+}
+```
+
+This ensures the MCP server runs in your project's context with access to the git repository.
+
 ## Common Issues & Solutions
 
 ### Issue 1: "TypeError: got an unexpected keyword argument 'repo_path'"

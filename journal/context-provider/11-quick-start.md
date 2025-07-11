@@ -169,12 +169,46 @@ git status
 commit_helper get_git_status
 ```
 
+## Installation Options
+
+### Recommended: Dev Dependency Approach
+
+Add commit-helper-mcp as a development dependency to your project:
+
+```toml
+# In pyproject.toml
+[project.optional-dependencies]
+dev = [
+    "commit-helper-mcp>=0.7.0",
+]
+```
+
+Install and configure:
+```bash
+# Install dev dependencies
+uv pip install -e ".[dev]"
+
+# Configure MCP server (in Claude/Cline config)
+{
+  "mcpServers": {
+    "commit-helper-mcp": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "commit_helper_mcp.main"]
+    }
+  }
+}
+```
+
+This approach ensures proper git repository access while maintaining security.
+
 ## Migration Checklist
 
 - [ ] Remove all `repo_path` parameters from code
 - [ ] Remove `COMMITIZEN_REPO_PATH` from environment
 - [ ] Update all scripts to use `cd` commands
 - [ ] Update CI/CD pipelines
+- [ ] Add as dev dependency to projects (recommended)
+- [ ] Update MCP server configuration
 - [ ] Test all workflows
 - [ ] Update documentation
 
