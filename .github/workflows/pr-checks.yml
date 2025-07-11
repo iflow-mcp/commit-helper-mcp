@@ -164,8 +164,14 @@ jobs:
       - name: Get commit count ahead of base
         id: commit-count
         run: |
-          BASE_BRANCH="${{ fromJSON(steps.pr-metadata.outputs.result).base_branch }}"
-          HEAD_BRANCH="${{ fromJSON(steps.pr-metadata.outputs.result).head_branch }}"
+          # Parse PR metadata with fallback
+          if [ -n "${{ steps.pr-metadata.outputs.result }}" ]; then
+            BASE_BRANCH=$(echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.base_branch // "main"')
+            HEAD_BRANCH=$(echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.head_branch // "HEAD"')
+          else
+            BASE_BRANCH="main"
+            HEAD_BRANCH="HEAD"
+          fi
           
           # Fetch the base branch to ensure it's up to date
           git fetch origin $BASE_BRANCH --quiet
@@ -178,7 +184,11 @@ jobs:
         id: format-files
         run: |
           echo "files_list<<EOF" >> $GITHUB_OUTPUT
-          echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[] | "\(.filename) (+\(.additions)/-\(.deletions))"' >> $GITHUB_OUTPUT
+          if [ -n "${{ steps.pr-metadata.outputs.result }}" ]; then
+            echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[]? | "\(.filename) (+\(.additions)/-\(.deletions))"' || echo "No file changes detected"
+          else
+            echo "No file changes detected"
+          fi >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Extract version and set changelog content (success)
@@ -205,19 +215,19 @@ jobs:
             ${{ steps.cz-preview.outcome == 'success' && steps.cz-preview.outputs.version || '❌ Could not determine new version' }}
 
             ### PR Metadata
-            - **Base Branch**: `${{ fromJSON(steps.pr-metadata.outputs.result).base_branch }}`
-            - **Commits Ahead**: ${{ steps.commit-count.outputs.count }} commits
-            - **Files Changed**: ${{ fromJSON(steps.pr-metadata.outputs.result).total_files_changed }} files
-            - **Additions**: +${{ fromJSON(steps.pr-metadata.outputs.result).total_additions }} lines
-            - **Deletions**: -${{ fromJSON(steps.pr-metadata.outputs.result).total_deletions }} lines
+            - **Base Branch**: `${{ steps.pr-metadata.outputs.result && fromJSON(steps.pr-metadata.outputs.result).base_branch || 'main' }}`
+            - **Commits Ahead**: ${{ steps.commit-count.outputs.count || '0' }} commits
+            - **Files Changed**: ${{ steps.pr-metadata.outputs.result && fromJSON(steps.pr-metadata.outputs.result).total_files_changed || '0' }} files
+            - **Additions**: +${{ steps.pr-metadata.outputs.result && fromJSON(steps.pr-metadata.outputs.result).total_additions || '0' }} lines
+            - **Deletions**: -${{ steps.pr-metadata.outputs.result && fromJSON(steps.pr-metadata.outputs.result).total_deletions || '0' }} lines
 
             ### Top Changed Files
             ```
-            ${{ steps.format-files.outputs.files_list }}
+            ${{ steps.format-files.outputs.files_list || 'No file changes detected' }}
             ```
 
             ### Potential Changelog Changes
-            ${{ env.CHANGELOG_PREVIEW }}
+            ${{ env.CHANGELOG_PREVIEW || '❌ Could not generate changelog preview' }}
 
             ---
             *This is a preview only. To actually bump the version, comment `/approve-version-bump` on this PR.*
