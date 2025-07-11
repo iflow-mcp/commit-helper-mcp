@@ -50,6 +50,7 @@ jobs:
             ## 🔍 Linting
             ${{ job.status == 'success' && '✅ **Passed** - Code linting checks completed successfully' || '❌ **Failed** - Code linting checks failed' }}
           comment-tag: pr-lint-status
+          mode: recreate
 
   format:
     name: Check Formatting
@@ -90,6 +91,7 @@ jobs:
             ## 🎨 Formatting
             ${{ job.status == 'success' && '✅ **Passed** - Code formatting checks completed successfully' || '❌ **Failed** - Code formatting checks failed' }}
           comment-tag: pr-format-status
+          mode: recreate
 
   test:
     name: Run Tests
@@ -147,6 +149,7 @@ jobs:
             ## 🧪 Tests
             ${{ job.status == 'success' && '✅ **Passed** - All tests completed successfully' || '❌ **Failed** - Some tests failed' }}
           comment-tag: pr-test-status
+          mode: recreate
 
   pass:
     name: Code Checks / Approve
