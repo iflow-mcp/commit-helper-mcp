@@ -74,9 +74,7 @@ lint:
 
 # Format code (placeholder - add formatter as needed)
 format:
-	@echo "No formatter configured yet. Consider adding ruff, black, or autopep8."
-	# uv run ruff format .
-	# uv run black .
+	uv run ruff format .
 
 # Run all checks
 check: lint test
