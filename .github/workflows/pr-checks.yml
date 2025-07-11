@@ -188,7 +188,7 @@ jobs:
         id: format-files
         run: |
           echo "files_list<<EOF" >> $GITHUB_OUTPUT
-          echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[] | "\(.filename) (+\(.additions)/-\(.deletions))"'
+          echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[] | "\(.filename) (+\(.additions)/-\(.deletions))"' >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Create version preview comment
