@@ -25,6 +25,18 @@ jobs:
         run: |
           uv tool run --from commitizen cz init
 
+      - name: List installed packages
+        run: uv pip list
+
+      - name: Show Commitizen Info
+        run: uv tool run --from commitizen cz info
+
+      - name: Print Commitizen config
+        run: cat pyproject.toml
+
+      - name: List Commitizen plugins
+        run: uv tool run --from commitizen cz ls
+
       - name: Run tests
         run: uv run pytest
 
