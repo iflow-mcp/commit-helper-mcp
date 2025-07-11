@@ -117,8 +117,9 @@ jobs:
         if: always() && steps.cz-preview.outcome == 'success'
         run: |
           if [ -f "version_preview.md" ]; then
+            # Skip the first line (version header) and capture only the content
             echo "content<<EOF" >> $GITHUB_OUTPUT
-            cat version_preview.md >> $GITHUB_OUTPUT
+            tail -n +2 version_preview.md >> $GITHUB_OUTPUT
             echo "EOF" >> $GITHUB_OUTPUT
           else
             echo "content=No changelog changes detected" >> $GITHUB_OUTPUT
