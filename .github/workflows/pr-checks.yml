@@ -17,6 +17,28 @@ jobs:
     permissions:
       pull-requests: write
     steps:
+      - name: Delete previous success comments
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comments = await github.rest.issues.listComments({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            
+            // Find and delete previous success comments (those starting with ✅)
+            for (const comment of comments.data) {
+              if (comment.user.login === 'github-actions[bot]' && 
+                  comment.body.startsWith('✅ **All checks have passed successfully!**')) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: comment.id,
+                });
+              }
+            }
+
       - name: Add success comment with approval instructions
         uses: actions/github-script@v7
         with:
@@ -43,6 +65,28 @@ jobs:
     permissions:
       pull-requests: write
     steps:
+      - name: Delete previous failure comments
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comments = await github.rest.issues.listComments({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+            });
+            
+            // Find and delete previous failure comments (those starting with ❌)
+            for (const comment of comments.data) {
+              if (comment.user.login === 'github-actions[bot]' && 
+                  comment.body.startsWith('❌ **One or more code checks have failed!**')) {
+                await github.rest.issues.deleteComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: comment.id,
+                });
+              }
+            }
+
       - name: Add failure comment with instructions
         uses: actions/github-script@v7
         with:
