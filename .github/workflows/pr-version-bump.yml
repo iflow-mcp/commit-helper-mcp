@@ -34,7 +34,6 @@ jobs:
               head_ref: pr.data.head.ref,
               head_sha: pr.data.head.sha
             };
-          result-encoding: string
 
       - name: Checkout code
         uses: actions/checkout@v4
