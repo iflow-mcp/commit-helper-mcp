@@ -8,9 +8,9 @@ This directory contains the GitHub Actions workflows for the Commit Helper MCP p
 A reusable workflow that runs tests, linting, and formatting checks. This workflow is called by other workflows to avoid duplication.
 
 **Runs:**
-- `uv run pytest` - Run all tests
-- `uv run ruff check src/ tests/` - Check code linting
-- `uv run ruff format --check src/ tests/` - Check code formatting
+- `make test` - Run all tests
+- `make lint` - Check code linting
+- `make check-format` - Check code formatting
 
 ### 2. PR Checks (`pr-checks.yml`)
 Automatically runs when a PR is opened, synchronized, or marked ready for review.

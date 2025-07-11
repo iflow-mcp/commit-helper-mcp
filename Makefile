@@ -81,7 +81,7 @@ format:
 	uv run ruff format .
 
 # Check if code is properly formatted without making changes
-check-format:
+format-fix:
 	uv run ruff format . --check
 
 # Run all checks
