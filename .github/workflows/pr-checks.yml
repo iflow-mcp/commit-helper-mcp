@@ -110,3 +110,14 @@ jobs:
                     '```\n\n' +
                     'Once you\'ve fixed the issues, push your changes to trigger the checks again.'
             })
+
+  pr-ready:
+    name: PR Ready for Merge
+    runs-on: ubuntu-latest
+    needs: [validate, comment-on-success]
+    if: ${{ github.event.pull_request.draft == false && needs.validate.result == 'success' }}
+    steps:
+      - name: PR is ready for merge
+        run: |
+          echo "✅ All checks have passed and PR is ready for merge"
+          echo "This job serves as the GitHub Ruleset check"
