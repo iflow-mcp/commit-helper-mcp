@@ -40,7 +40,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ fromJSON(steps.pr-details.outputs.result).head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Add approval comment
