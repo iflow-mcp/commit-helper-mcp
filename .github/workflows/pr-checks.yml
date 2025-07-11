@@ -41,6 +41,7 @@ jobs:
 
             _(Updated: ${{ github.run_id }} / ${{ github.run_attempt }})_
           comment-tag: pr-checks-status
+          mode: recreate
           reactions: rocket, eyes
 
   comment-on-failure:
