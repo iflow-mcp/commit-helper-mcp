@@ -219,7 +219,7 @@ jobs:
             ---
             *This is a preview only. To actually bump the version, comment `/approve-version-bump` on this PR.*
           comment-tag: version-preview
-          mode: upsert
+          mode: recreate
 
   pr-ready:
     name: PR Ready for Merge
