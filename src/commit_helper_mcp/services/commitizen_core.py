@@ -51,12 +51,15 @@ class CommitzenCore:
             self.config = BaseConfig()
             self.committer = factory.committer_factory(self.config)
 
-            # Initialize plugin configuration
-            plugin_name = self.committer.__class__.__name__
+            # Get the correct plugin name from config, not class name
+            plugin_name = getattr(self.config, 'name', None) or 'cz_conventional_commits'
+            
+            # Initialize plugin configuration using the config name
             self.plugin_config = PluginConfig(plugin_name)
 
-            # Initialize plugin adapter
-            self.adapter = PluginAdapterFactory.create_adapter(plugin_name)
+            # Initialize plugin adapter using the class name for adapter mapping
+            adapter_name = self.committer.__class__.__name__
+            self.adapter = PluginAdapterFactory.create_adapter(adapter_name)
 
             logger.info(f"Initialized CommitzenCore with plugin: {plugin_name}")
             logger.info(f"Using adapter: {self.adapter.__class__.__name__}")

@@ -133,6 +133,8 @@ class PluginAdapterFactory:
         "ConventionalCommitsCz": ConventionalCommitsAdapter,
         "Cz": ConventionalCommitsAdapter,  # Alternative name
         "ConventionalCommits": ConventionalCommitsAdapter,  # Another variant
+        "cz_conventional_commits": ConventionalCommitsAdapter,  # Config name
+        "conventional_commits": ConventionalCommitsAdapter,  # Short config name
     }
 
     @classmethod
