@@ -1,3 +1,19 @@
+## v1.0.0 (2025-07-11)
+
+### BREAKING CHANGE
+
+- This v1.0.0 release establishes the stable API contract. Future breaking changes will increment the major version.
+
+### Feat
+
+- release v1.0.0 - stable production release
+
+### Fix
+
+- **workflows**: enforce exact match for version bump approval command Changed trigger condition from contains() to exact equality check: - Before: contains(github.event.comment.body, '/approve-version-bump') - After: github.event.comment.body == '/approve-version-bump' Benefits: - Prevents accidental triggers from partial matches - Eliminates whitespace tolerance issues - Ensures precise control over approval process - Only exact '/approve-version-bump' comments will trigger workflow
+- **security**: add path traversal prevention to repository validation
+- **config**: resolve plugin discovery error for configuration-based plugin names Fixed the ConventionalCommitsCz plugin discovery error by properly handling the mismatch between plugin class names and configuration names. Changes: - Updated CommitzenCore to use configuration plugin name instead of class name - Enhanced plugin discovery error handling to gracefully handle expected failures - Improved plugin validation logic to distinguish between valid config-based plugins and invalid plugins - Extended plugin adapter mapping to support configuration-based plugin names The system now properly handles the common scenario where Commitizen is configured with cz_conventional_commits in pyproject.toml while the actual plugin class is named ConventionalCommitsCz.
+
 ## v0.6.0 (2025-07-10)
 
 ### Feat
