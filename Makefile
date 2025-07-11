@@ -13,8 +13,9 @@ help:
 	@echo "  test-coverage   - Run tests with coverage report"
 	@echo "  lint            - Run linting checks"
 	@echo "  lint-fix        - Run linting checks and fix issues automatically"
-	@echo "  format          - Format code"
-	@echo "  check-format    - Check if code is properly formatted (no changes)"
+	@echo "  format          - Run formatting checks"
+	@echo "  format-fix    	 - Run formatting checks and fix issues automatically"
+	@echo "  fix         	 - Run all checks and fix issues automatically"
 	@echo "  check           - Run all checks (lint + test)"
 	@echo "  clean           - Clean build artifacts"
 	@echo "  build           - Build the package"
@@ -68,7 +69,7 @@ test-coverage:
 %:
 	@:
 
-# Run linting checks (placeholder - add linter as needed)
+# Run linting checks
 lint:
 	uv run ruff check .
 
@@ -76,13 +77,16 @@ lint:
 lint-fix:
 	uv run ruff check . --fix
 
-# Format code (placeholder - add formatter as needed)
+# Run formatting checks
 format:
+	uv run ruff format . --check
+
+# Run formatting checks and fix issues automatically
+format-fix:
 	uv run ruff format .
 
-# Check if code is properly formatted without making changes
-format-fix:
-	uv run ruff format . --check
+# Run all fixes
+fix: lint-fix format-fix
 
 # Run all checks
 check: lint test
