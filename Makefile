@@ -1,4 +1,4 @@
-.PHONY: help install dev-install run test test-unit test-integration test-e2e test-coverage lint format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install configure-cline
+.PHONY: help install dev-install run test test-unit test-integration test-e2e test-coverage lint format check-format clean build check all commit bump mcp-dev mcp-run mcp-version mcp-install configure-cline
 
 # Default target
 help:
@@ -14,6 +14,7 @@ help:
 	@echo "  lint            - Run linting checks"
 	@echo "  lint-fix        - Run linting checks and fix issues automatically"
 	@echo "  format          - Format code"
+	@echo "  check-format    - Check if code is properly formatted (no changes)"
 	@echo "  check           - Run all checks (lint + test)"
 	@echo "  clean           - Clean build artifacts"
 	@echo "  build           - Build the package"
@@ -78,6 +79,10 @@ lint-fix:
 # Format code (placeholder - add formatter as needed)
 format:
 	uv run ruff format .
+
+# Check if code is properly formatted without making changes
+check-format:
+	uv run ruff format . --check
 
 # Run all checks
 check: lint test
