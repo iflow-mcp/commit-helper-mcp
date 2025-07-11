@@ -12,6 +12,7 @@ help:
 	@echo "  test-e2e        - Run only end-to-end tests"
 	@echo "  test-coverage   - Run tests with coverage report"
 	@echo "  lint            - Run linting checks"
+	@echo "  lint-fix        - Run linting checks and fix issues automatically"
 	@echo "  format          - Format code"
 	@echo "  check           - Run all checks (lint + test)"
 	@echo "  clean           - Clean build artifacts"
@@ -69,6 +70,10 @@ test-coverage:
 # Run linting checks (placeholder - add linter as needed)
 lint:
 	uv run ruff check .
+
+# Run linting checks and fix issues automatically
+lint-fix:
+	uv run ruff check . --fix
 
 # Format code (placeholder - add formatter as needed)
 format:
