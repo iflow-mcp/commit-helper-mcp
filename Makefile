@@ -68,9 +68,7 @@ test-coverage:
 
 # Run linting checks (placeholder - add linter as needed)
 lint:
-	@echo "No linter configured yet. Consider adding ruff, flake8, or pylint."
-	# uv run ruff check .
-	# uv run mypy .
+	uv run ruff check .
 
 # Format code (placeholder - add formatter as needed)
 format:
