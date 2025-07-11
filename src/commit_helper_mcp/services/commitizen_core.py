@@ -15,14 +15,13 @@ from commitizen import factory
 from commitizen.config import BaseConfig
 from commitizen.exceptions import CommitizenException
 
-from ..plugin_adapters import PluginAdapterFactory, PluginAdapter
+from ..plugin_adapters import PluginAdapterFactory
 from ..config import get_settings, RepositoryConfig, PluginConfig
 from ..errors import (
     handle_errors,
     ConfigurationError,
     PluginError,
     ValidationError,
-    create_success_response,
 )
 
 

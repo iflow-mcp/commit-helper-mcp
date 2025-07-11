@@ -5,8 +5,13 @@ Provides mock implementations of services for testing.
 """
 
 import pytest
-from unittest.mock import Mock, MagicMock
-from typing import Dict, Any
+from unittest.mock import Mock
+
+__all__ = [
+    "mock_commitizen_service",
+    "mock_git_service",
+    "mock_mcp_server",
+]
 
 
 @pytest.fixture

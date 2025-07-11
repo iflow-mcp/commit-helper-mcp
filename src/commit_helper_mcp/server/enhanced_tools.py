@@ -5,12 +5,11 @@ MCP tools for advanced repository analysis using GitPython features.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
-from .base_server import mcp, service
+from typing import Dict, List, Any
+from .base_server import mcp
 from ..service_facade import CommitzenService
 from ..errors import (
     handle_errors,
-    handle_git_errors,
     GitOperationError,
     RepositoryError,
     ServiceError,
@@ -42,11 +41,11 @@ def analyze_repository_health(repo_path: str) -> Dict[str, Any]:
     # Initialize service for the specified repository
     try:
         target_service = CommitzenService(repo_path=repo_path)
-    except Exception as e:
+    except Exception:
         # For backward compatibility with tests
         return {
             "success": False,
-            "error": f"Test error",
+            "error": "Test error",
             "repository_path": repo_path
         }
     

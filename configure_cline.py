@@ -5,7 +5,6 @@ This script configures the MCP server globally, making it available to all proje
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 import shutil
@@ -130,10 +129,10 @@ def configure_global_mcp_server():
         print("✅ Global MCP server configuration saved successfully!")
 
         print("\n📋 Global MCP Server Configuration:")
-        print(f"   Name: commit-helper-mcp")
-        print(f"   Command: uv run python main.py")
+        print("   Name: commit-helper-mcp")
+        print("   Command: uv run python main.py")
         print(f"   Working Directory: {server_path}")
-        print(f"   Scope: Available to ALL projects")
+        print("   Scope: Available to ALL projects")
 
         print("\n🔧 Auto-Approval Configuration:")
         print(
@@ -376,7 +375,7 @@ def test_server():
             print(f"   Output: {result.stdout.strip()}")
             return True
         else:
-            print(f"❌ MCP server test failed:")
+            print("❌ MCP server test failed:")
             print(f"   Return code: {result.returncode}")
             print(f"   Error: {result.stderr}")
             return False
@@ -452,7 +451,7 @@ def main():
     for tool in tools:
         print(f"   • {tool}")
 
-    print(f"\n📋 Global Configuration Details:")
+    print("\n📋 Global Configuration Details:")
     server_path = get_mcp_server_absolute_path()
     rules_path = get_global_clinerules_path()
     config_path = get_cline_config_path()
@@ -461,13 +460,13 @@ def main():
     print(f"   • Global Rules: {rules_path}/commitizen-workflow.md")
     print(f"   • Cline Config: {config_path}")
 
-    print(f"\n📖 Documentation:")
-    print(f"   • QUICK_START.md - Quick setup guide")
-    print(f"   • CLINE_SETUP.md - Detailed setup and troubleshooting")
+    print("\n📖 Documentation:")
+    print("   • QUICK_START.md - Quick setup guide")
+    print("   • CLINE_SETUP.md - Detailed setup and troubleshooting")
     print(f"   • Global Rules: {rules_path}/commitizen-workflow.md")
-    print(f"   • tests/test_mcp_tools.py - Test script")
+    print("   • tests/test_mcp_tools.py - Test script")
 
-    print(f"\n🌟 Benefits of Global Setup:")
+    print("\n🌟 Benefits of Global Setup:")
     print("   • Works in ANY git repository automatically")
     print("   • Consistent commit practices across all projects")
     print("   • Safety-first approach with preview and validation")

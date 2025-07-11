@@ -7,14 +7,12 @@ the application with logging, monitoring, and recovery mechanisms.
 
 import logging
 import functools
-from typing import Dict, Any, Callable, Optional, Type
+from typing import Dict, Any, Callable, Optional
 from .exceptions import (
     CommitHelperMCPError,
     GitOperationError,
     ValidationError,
     ConfigurationError,
-    RepositoryError,
-    PluginError,
     ServiceError,
 )
 from .responses import create_error_response

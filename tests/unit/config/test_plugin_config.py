@@ -4,7 +4,6 @@ Unit tests for plugin_config module in the configuration system.
 Tests the PluginConfig class for managing Commitizen plugins.
 """
 
-import pytest
 from unittest.mock import patch, MagicMock
 
 from commit_helper_mcp.config.plugin_config import PluginConfig

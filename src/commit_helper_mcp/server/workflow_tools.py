@@ -5,15 +5,12 @@ MCP tools for workflow orchestration and utility functions.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any
 from .base_server import mcp, service
-from ..service_facade import CommitzenService
 from ..errors import (
     handle_errors,
     ValidationError,
     ConfigurationError,
-    ServiceError,
-    create_validation_error,
     create_success_response,
 )
 

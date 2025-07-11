@@ -5,25 +5,20 @@ Provides fixtures for different Commitizen configurations.
 """
 
 import pytest
-import json
 from pathlib import Path
-from typing import Dict, Any
+
+__all__ = [
+    "conventional_commits_config",
+    "custom_plugin_config", 
+    "invalid_config",
+]
 
 
 @pytest.fixture
 def conventional_commits_config(temp_dir) -> Path:
     """Create a conventional commits configuration."""
-    config = {
-        "commitizen": {
-            "name": "cz_conventional_commits",
-            "version": "0.1.0",
-            "tag_format": "v$version",
-            "update_changelog_on_bump": True,
-        }
-    }
-
     config_file = temp_dir / "pyproject.toml"
-    config_file.write_text(f"""
+    config_file.write_text("""
 [tool.commitizen]
 name = "cz_conventional_commits"
 version = "0.1.0"

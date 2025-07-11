@@ -8,14 +8,13 @@ checks across the entire application.
 import logging
 import re
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 
 from .commitizen_core import CommitzenCore
 from .gitpython_core import GitPythonCore
 from ..errors import (
     ValidationError,
     RepositoryError,
-    ConfigurationError,
     handle_validation_errors,
 )
 

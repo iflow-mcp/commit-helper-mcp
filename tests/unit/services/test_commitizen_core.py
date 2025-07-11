@@ -5,7 +5,6 @@ Tests the core Commitizen functionality in isolation.
 """
 
 import pytest
-from unittest.mock import Mock, patch
 from commit_helper_mcp.services.commitizen_core import CommitzenCore
 
 

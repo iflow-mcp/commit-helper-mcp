@@ -22,8 +22,7 @@ from ..errors import (
 
 try:
     from git import Repo, InvalidGitRepositoryError, GitCommandError
-    from git.exc import GitError, NoSuchPathError
-    from git.objects import Commit
+    from git.exc import GitError
     from git import Actor
 
     GITPYTHON_AVAILABLE = True

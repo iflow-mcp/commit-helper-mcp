@@ -8,9 +8,8 @@ and validation.
 import os
 from dataclasses import dataclass, field
 from typing import Optional, Dict, Any, List
-from pathlib import Path
 
-from ..errors import handle_errors, ConfigurationError, create_success_response
+from ..errors import handle_errors, ConfigurationError
 
 
 @dataclass

@@ -7,6 +7,12 @@ Provides sample data for testing.
 import pytest
 from typing import List, Dict, Any
 
+__all__ = [
+    "sample_commit_messages",
+    "sample_git_status",
+    "sample_mcp_responses",
+]
+
 
 @pytest.fixture
 def sample_commit_messages() -> List[str]:

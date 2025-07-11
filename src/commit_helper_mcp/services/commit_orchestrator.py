@@ -14,11 +14,9 @@ from .gitpython_core import GitPythonCore
 from ..errors import (
     handle_errors,
     handle_git_errors,
-    GitOperationError,
     ValidationError,
     RepositoryError,
     ServiceError,
-    create_error_response,
     create_success_response,
 )
 

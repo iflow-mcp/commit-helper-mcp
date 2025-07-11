@@ -6,7 +6,6 @@ Manages Commitizen plugin configuration, discovery, and validation.
 
 from typing import Dict, Any, List, Optional, Type
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from ..errors import (
     handle_errors,
@@ -178,7 +177,6 @@ class PluginConfig:
 def discover_available_plugins() -> List[str]:
     """Discover all available Commitizen plugins."""
     try:
-        from commitizen import factory
 
         # This is a simplified discovery - in practice, you might want to
         # scan installed packages or use commitizen's plugin discovery

@@ -17,7 +17,6 @@ from ..errors import (
     handle_errors,
     RepositoryError,
     ConfigurationError,
-    ServiceError,
     create_success_response,
 )
 
@@ -87,11 +86,6 @@ class RepositoryManager:
 
             # Check for path traversal (unless explicitly allowed)
             if not self.settings.allow_repository_traversal:
-                # For path traversal prevention, we need to check if the resolved path
-                # is attempting to escape from a reasonable base directory
-                # We'll use the current working directory as the base for validation
-                current_dir = Path.cwd().resolve()
-                
                 # Check if resolved path is trying to access system directories
                 # that are typically outside of normal project directories
                 system_dirs = ["/etc", "/usr", "/var", "/sys", "/proc", "/dev", "/root"]
@@ -186,7 +180,7 @@ class RepositoryManager:
         try:
             gitpython_core = GitPythonCore(repo_path=resolved_path)
             logger.info(f"GitPython service created for: {resolved_path}")
-        except RepositoryError as e:
+        except RepositoryError:
             # This is expected for non-git repositories
             logger.info(
                 f"Not a git repository, GitPython service disabled: {resolved_path}"

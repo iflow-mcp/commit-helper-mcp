@@ -5,7 +5,6 @@ Handles repository-specific configuration including Commitizen config files,
 git configuration, and repository validation.
 """
 
-import os
 import json
 import toml
 from pathlib import Path
@@ -59,7 +58,7 @@ class RepositoryConfig:
                         self.commitizen_config = config
                         self.config_file_path = config_path
                         break
-                except Exception as e:
+                except Exception:
                     # Continue to next file
                     pass
 

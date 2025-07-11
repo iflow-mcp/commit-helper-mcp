@@ -4,7 +4,7 @@ Custom Test Assertions
 Provides domain-specific assertions for testing.
 """
 
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 
 def assert_valid_commit_message(message: str):

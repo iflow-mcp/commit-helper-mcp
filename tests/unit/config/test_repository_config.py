@@ -4,12 +4,10 @@ Unit tests for repository_config module in the configuration system.
 Tests the RepositoryConfig class for detecting and managing git repository configurations.
 """
 
-import pytest
 import os
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock
 
 from commit_helper_mcp.config.repository_config import RepositoryConfig
 

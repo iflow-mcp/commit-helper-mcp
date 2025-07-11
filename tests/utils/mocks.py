@@ -6,7 +6,6 @@ Provides functions to create mock objects for testing.
 
 from unittest.mock import Mock, MagicMock
 from typing import Dict, Any, List, Optional
-from pathlib import Path
 
 
 def create_mock_repo(

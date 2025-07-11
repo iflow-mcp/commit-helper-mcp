@@ -5,7 +5,7 @@ Tests the core functionality of the GitPython service implementation.
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch, MagicMock
 from pathlib import Path
 
 from commit_helper_mcp.services.gitpython_core import GitPythonCore

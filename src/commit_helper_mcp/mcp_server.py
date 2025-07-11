@@ -10,18 +10,8 @@ import asyncio
 
 # Import all tools and resources from modules
 from .server.base_server import mcp
-from .server import message_tools
-from .server import git_tools
-from .server import workflow_tools
-from .server import enhanced_tools
-from .server import resources
-
 from .errors import handle_errors, ServiceError
 
-# Configure logging
-logger = logging.getLogger(__name__)
-
-# Export all tool functions for backward compatibility with tests
 # Message tools
 from .server.message_tools import (
     generate_commit_message,
@@ -65,6 +55,9 @@ from .server.resources import (
     get_schema_resource,
     get_example_resource,
 )
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 # Export the server and all tools for backward compatibility
 __all__ = [

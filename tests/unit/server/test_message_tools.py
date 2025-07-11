@@ -4,8 +4,7 @@ Unit tests for message tools in the MCP server.
 Tests the message generation and validation tools provided by the MCP server.
 """
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import patch
 
 from commit_helper_mcp.server.message_tools import (
     generate_commit_message,

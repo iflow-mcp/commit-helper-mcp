@@ -6,7 +6,7 @@ Tests the Settings class and get_settings function.
 
 import pytest
 import os
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from dataclasses import asdict
 
 from commit_helper_mcp.config.settings import Settings, get_settings

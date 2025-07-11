@@ -5,11 +5,10 @@ MCP tools for commit message generation and validation.
 """
 
 import logging
-from typing import Dict, List, Any, Optional
+from typing import Dict, Any, Optional
 from .base_server import mcp, service
 from ..errors import (
     handle_errors,
-    ValidationError,
     create_validation_error,
     create_success_response,
 )

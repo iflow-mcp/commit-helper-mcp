@@ -9,7 +9,6 @@ import os
 from pathlib import Path
 from git import Repo
 from commit_helper_mcp.services.repository_manager import RepositoryManager
-from commit_helper_mcp.services.commitizen_core import CommitzenCore
 from commit_helper_mcp.services.gitpython_core import GitPythonCore
 
 

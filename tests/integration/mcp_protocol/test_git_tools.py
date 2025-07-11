@@ -9,7 +9,6 @@ import os
 import tempfile
 import shutil
 from pathlib import Path
-from unittest.mock import patch, MagicMock
 
 from commit_helper_mcp.server.git_tools import (
     get_git_status,
@@ -17,7 +16,6 @@ from commit_helper_mcp.server.git_tools import (
     execute_git_commit,
     generate_and_commit,
     validate_commit_readiness,
-    stage_files_and_commit,
     get_git_implementation_info,
 )
 
