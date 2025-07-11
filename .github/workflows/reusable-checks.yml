@@ -21,6 +21,10 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
+      - name: Setup Commitizen
+        run: |
+          uv tool run --from commitizen cz init
+
       - name: Run tests
         run: uv run pytest
 
