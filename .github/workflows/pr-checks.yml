@@ -179,7 +179,7 @@ jobs:
           echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[] | "\(.filename) (+\(.additions)/-\(.deletions))"' >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
-      - name: Set changelog preview content (success)
+      - name: Extract version and set changelog content (success)
         if: steps.cz-preview.outcome == 'success'
         run: |
           echo "CHANGELOG_PREVIEW<<EOF" >> $GITHUB_ENV
@@ -189,6 +189,7 @@ jobs:
       - name: Set changelog preview content (failure)
         if: steps.cz-preview.outcome != 'success'
         run: |
+          echo "EXTRACTED_VERSION=unknown" >> $GITHUB_ENV
           echo 'CHANGELOG_PREVIEW=❌ Could not generate changelog preview' >> $GITHUB_ENV
 
       - name: Create version preview comment
@@ -199,7 +200,7 @@ jobs:
             ## 📝 Version Bump Preview
 
             ### Potential New Version
-            ${{ steps.cz-preview.outcome == 'success' && format('🏷️ **{0}**', steps.cz-preview.outputs.version) || '❌ Could not determine new version' }}
+            ${{ steps.cz-preview.outcome == 'success' && steps.cz-preview.outputs.version || '❌ Could not determine new version' }}
 
             ### PR Metadata
             - **Base Branch**: `${{ fromJSON(steps.pr-metadata.outputs.result).base_branch }}`
