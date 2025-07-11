@@ -17,11 +17,11 @@ def mock_commitizen_service():
     service.validate_message.return_value = True
     service.get_commit_types.return_value = [
         {"name": "feat", "value": "feat"},
-        {"name": "fix", "value": "fix"}
+        {"name": "fix", "value": "fix"},
     ]
     service.get_info.return_value = {
         "plugin_name": "cz_conventional_commits",
-        "config": {"name": "cz_conventional_commits"}
+        "config": {"name": "cz_conventional_commits"},
     }
     return service
 
@@ -35,17 +35,17 @@ def mock_git_service():
         "is_git_repository": True,
         "staged_files": ["test.py"],
         "unstaged_files": [],
-        "untracked_files": []
+        "untracked_files": [],
     }
     service.preview_commit.return_value = {
         "success": True,
         "staged_files": ["test.py"],
-        "would_execute": True
+        "would_execute": True,
     }
     service.execute_commit.return_value = {
         "success": True,
         "executed": True,
-        "commit_hash": "abc123"
+        "commit_hash": "abc123",
     }
     return service
 

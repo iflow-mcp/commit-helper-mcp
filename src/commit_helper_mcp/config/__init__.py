@@ -9,9 +9,4 @@ from .settings import Settings, get_settings
 from .repository_config import RepositoryConfig
 from .plugin_config import PluginConfig
 
-__all__ = [
-    'Settings',
-    'get_settings',
-    'RepositoryConfig',
-    'PluginConfig'
-]
+__all__ = ["Settings", "get_settings", "RepositoryConfig", "PluginConfig"]

@@ -12,7 +12,7 @@ def assert_valid_commit_message(message: str):
     assert isinstance(message, str)
     assert len(message) > 0
     assert ":" in message
-    
+
     # Basic conventional commit format check
     parts = message.split(":", 1)
     assert len(parts) == 2
@@ -23,7 +23,7 @@ def assert_valid_commit_message(message: str):
 def assert_mcp_tool_response(response: Dict[str, Any]):
     """Assert that response follows MCP tool format."""
     assert isinstance(response, dict)
-    
+
     # Should have either success=True or error field
     if "success" in response:
         assert isinstance(response["success"], bool)
@@ -34,7 +34,7 @@ def assert_mcp_tool_response(response: Dict[str, Any]):
 def assert_git_status_response(response: Dict[str, Any]):
     """Assert that git status response is valid."""
     assert_mcp_tool_response(response)
-    
+
     if response.get("success"):
         assert "staged_files" in response
         assert isinstance(response["staged_files"], list)

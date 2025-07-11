@@ -49,21 +49,11 @@ def reset_global_state():
 # Pytest configuration
 def pytest_configure(config):
     """Configure pytest with custom markers."""
-    config.addinivalue_line(
-        "markers", "unit: mark test as a unit test"
-    )
-    config.addinivalue_line(
-        "markers", "integration: mark test as an integration test"
-    )
-    config.addinivalue_line(
-        "markers", "e2e: mark test as an end-to-end test"
-    )
-    config.addinivalue_line(
-        "markers", "slow: mark test as slow running"
-    )
-    config.addinivalue_line(
-        "markers", "git: mark test as requiring git operations"
-    )
+    config.addinivalue_line("markers", "unit: mark test as a unit test")
+    config.addinivalue_line("markers", "integration: mark test as an integration test")
+    config.addinivalue_line("markers", "e2e: mark test as an end-to-end test")
+    config.addinivalue_line("markers", "slow: mark test as slow running")
+    config.addinivalue_line("markers", "git: mark test as requiring git operations")
 
 
 def pytest_collection_modifyitems(config, items):
@@ -76,7 +66,7 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.integration)
         elif "end_to_end/" in str(item.fspath):
             item.add_marker(pytest.mark.e2e)
-        
+
         # Add git marker for git-related tests
         if any(keyword in str(item.fspath) for keyword in ["git", "repository"]):
             item.add_marker(pytest.mark.git)

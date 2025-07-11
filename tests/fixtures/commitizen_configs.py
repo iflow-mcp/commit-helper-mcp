@@ -18,10 +18,10 @@ def conventional_commits_config(temp_dir) -> Path:
             "name": "cz_conventional_commits",
             "version": "0.1.0",
             "tag_format": "v$version",
-            "update_changelog_on_bump": True
+            "update_changelog_on_bump": True,
         }
     }
-    
+
     config_file = temp_dir / "pyproject.toml"
     config_file.write_text(f"""
 [tool.commitizen]
@@ -30,7 +30,7 @@ version = "0.1.0"
 tag_format = "v$version"
 update_changelog_on_bump = true
 """)
-    
+
     return temp_dir
 
 
@@ -69,7 +69,7 @@ type = "input"
 name = "message"
 message = "Short description of the change"
 """)
-    
+
     return temp_dir
 
 
@@ -82,5 +82,5 @@ def invalid_config(temp_dir) -> Path:
 # Missing required fields
 name = "invalid_plugin_name"
 """)
-    
+
     return temp_dir

@@ -21,7 +21,7 @@ def sample_commit_messages() -> List[str]:
         "chore: update dependencies",
         "ci: add GitHub Actions workflow",
         "build: update webpack configuration",
-        "perf: optimize database queries"
+        "perf: optimize database queries",
     ]
 
 
@@ -38,8 +38,8 @@ def sample_git_status() -> Dict[str, Any]:
             "current_branch": "main",
             "has_staged_files": True,
             "has_unstaged_files": False,
-            "is_clean": False
-        }
+            "is_clean": False,
+        },
     }
 
 
@@ -53,8 +53,8 @@ def sample_mcp_responses() -> Dict[str, Dict[str, Any]]:
             "parameters": {
                 "type": "feat",
                 "subject": "add JWT authentication",
-                "scope": "auth"
-            }
+                "scope": "auth",
+            },
         },
         "validate_commit_message": {
             "is_valid": True,
@@ -62,24 +62,24 @@ def sample_mcp_responses() -> Dict[str, Dict[str, Any]]:
             "validation_details": {
                 "pattern_match": True,
                 "type_valid": True,
-                "subject_valid": True
-            }
+                "subject_valid": True,
+            },
         },
         "get_commit_types": {
             "commit_types": [
                 {"name": "feat", "value": "feat", "description": "A new feature"},
-                {"name": "fix", "value": "fix", "description": "A bug fix"}
+                {"name": "fix", "value": "fix", "description": "A bug fix"},
             ],
             "count": 2,
-            "plugin": "cz_conventional_commits"
+            "plugin": "cz_conventional_commits",
         },
         "health_check": {
             "status": "healthy",
             "service_info": {
                 "plugin": "cz_conventional_commits",
                 "git_enabled": True,
-                "version": "0.1.0"
+                "version": "0.1.0",
             },
-            "timestamp": "2025-01-10T08:00:00Z"
-        }
+            "timestamp": "2025-01-10T08:00:00Z",
+        },
     }

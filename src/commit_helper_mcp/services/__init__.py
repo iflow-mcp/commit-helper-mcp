@@ -12,9 +12,9 @@ from .repository_manager import RepositoryManager
 from .validation_service import ValidationService
 
 __all__ = [
-    'CommitzenCore',
-    'GitPythonCore', 
-    'CommitOrchestrator',
-    'RepositoryManager',
-    'ValidationService'
+    "CommitzenCore",
+    "GitPythonCore",
+    "CommitOrchestrator",
+    "RepositoryManager",
+    "ValidationService",
 ]

@@ -8,15 +8,26 @@ import logging
 from typing import Dict, List, Any, Optional
 from .base_server import mcp, service
 from ..service_facade import CommitzenService
+from ..errors import (
+    handle_errors,
+    handle_git_errors,
+    GitOperationError,
+    RepositoryError,
+    ValidationError,
+    create_git_error,
+    create_validation_error,
+    create_success_response,
+)
 
 logger = logging.getLogger(__name__)
 
 
 @mcp.tool()
+@handle_errors(log_errors=True)
 def get_git_implementation_info() -> Dict[str, Any]:
     """
     Get information about the current git implementation and available features.
-    
+
     Returns:
         Dict containing:
         - git_enabled: Whether git operations are available
@@ -24,87 +35,66 @@ def get_git_implementation_info() -> Dict[str, Any]:
         - enhanced_features: Whether enhanced features are available
         - features: Dict of available feature flags
     """
-    try:
-        return service.get_git_implementation_info()
-    except Exception as e:
-        logger.error(f"Failed to get git implementation info: {e}")
-        return {
-            "error": str(e),
-            "git_enabled": False,
-            "implementation": None,
-            "enhanced_features": False
-        }
+    result = service.get_git_implementation_info()
+    return create_success_response(result)
 
 
 @mcp.tool()
+@handle_errors(log_errors=True)
 def get_enhanced_git_status(repo_path: str) -> Dict[str, Any]:
     """
     Get enhanced git repository status with detailed information.
-    
+
     Uses GitPython features when available for richer information:
     - Detailed file status (staged, unstaged, untracked)
     - Recent commit history with statistics
     - Repository analytics (total commits, branches, tags)
     - Current branch and HEAD information
-    
+
     Args:
         repo_path: Path to git repository
-        
+
     Returns:
         Dict containing enhanced repository status
     """
+    # Initialize service with specific repository
     try:
-        # Initialize service with specific repository
-        try:
-            target_service = CommitzenService(repo_path=repo_path)
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Failed to initialize service for repository '{repo_path}': {e}",
-                "repository_path": repo_path
-            }
-        
-        if not target_service.git_enabled:
-            return {
-                "success": False,
-                "error": "Git operations not available - not in a git repository",
-                "repository_path": repo_path
-            }
-        
-        status = target_service.get_repository_status()
-        
-        if "error" in status:
-            return {
-                "success": False,
-                "error": status["error"],
-                "repository_path": repo_path
-            }
-        
-        status["enhanced_features_used"] = True
-        status["implementation"] = target_service.git_implementation
-        
-        return {
-            "success": True,
-            "repository_status": status,
-            "repository_path": repo_path
-        }
+        target_service = CommitzenService(repo_path=repo_path)
     except Exception as e:
-        logger.error(f"Failed to get enhanced git status: {e}")
-        return {
-            "success": False,
-            "error": str(e),
-            "repository_path": repo_path
-        }
+        raise RepositoryError(
+            f"Failed to initialize service for repository '{repo_path}'",
+            repo_path=repo_path,
+            cause=e,
+        )
+
+    if not target_service.git_enabled:
+        raise RepositoryError(
+            "Git operations not available - not in a git repository",
+            repo_path=repo_path,
+        )
+
+    status = target_service.get_repository_status()
+
+    if "error" in status:
+        raise GitOperationError(status["error"], repo_path=repo_path)
+
+    status["enhanced_features_used"] = True
+    status["implementation"] = target_service.git_implementation
+
+    return create_success_response(
+        {"repository_status": status, "repository_path": repo_path}
+    )
 
 
 @mcp.tool()
+@handle_errors(log_errors=True)
 def get_git_status(repo_path: str) -> Dict[str, Any]:
     """
     Get current git repository status and staged files.
-    
+
     Args:
         repo_path: Path to git repository
-    
+
     Returns:
         Dict containing:
         - git_enabled: Whether git operations are available
@@ -113,6 +103,7 @@ def get_git_status(repo_path: str) -> Dict[str, Any]:
         - repository_path: Path to git repository
         - repository_status: Additional status information
     """
+    # For backward compatibility with tests expecting git_enabled field
     try:
         # Initialize service for the specified repository
         try:
@@ -123,29 +114,30 @@ def get_git_status(repo_path: str) -> Dict[str, Any]:
                 "error": f"Failed to initialize service for repository '{repo_path}': {e}",
                 "staged_files": [],
                 "staged_count": 0,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         if not target_service.git_enabled:
             return {
                 "git_enabled": False,
                 "error": "Git operations not available - not in a git repository",
                 "staged_files": [],
                 "staged_count": 0,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         status = target_service.get_repository_status()
-        
+
         return {
             "git_enabled": True,
             "staged_files": status.get("staged_files", []),
             "staged_count": status.get("staged_files_count", 0),
             "repository_path": status.get("repository_path"),
             "staging_clean": status.get("staging_clean", True),
-            "repository_status": status
+            "repository_status": status,
+            "success": True,
         }
-        
+
     except Exception as e:
         logger.error(f"Failed to get git status: {e}")
         return {
@@ -153,26 +145,25 @@ def get_git_status(repo_path: str) -> Dict[str, Any]:
             "error": str(e),
             "staged_files": [],
             "staged_count": 0,
-            "repository_path": repo_path
+            "repository_path": repo_path,
+            "success": False,
         }
 
 
 @mcp.tool()
+@handle_errors(log_errors=True)
 def preview_git_commit(
-    message: str,
-    repo_path: str,
-    stage_all: bool = False,
-    sign_off: bool = True
+    message: str, repo_path: str, stage_all: bool = False, sign_off: bool = True
 ) -> Dict[str, Any]:
     """
     Preview git commit operation without executing (dry-run mode).
-    
+
     Args:
         message: Commit message to preview
         repo_path: Path to git repository
         stage_all: Whether to stage all changes before commit (not implemented yet)
         sign_off: Whether to add sign-off to commit (default: True)
-        
+
     Returns:
         Dict containing:
         - message: The commit message
@@ -181,6 +172,7 @@ def preview_git_commit(
         - dry_run: Always True for this tool
         - repository_status: Current repository state
     """
+    # For backward compatibility with tests expecting git_enabled field
     try:
         # Initialize service for the specified repository
         try:
@@ -191,32 +183,34 @@ def preview_git_commit(
                 "error": f"Failed to initialize service for repository '{repo_path}': {e}",
                 "message": message,
                 "dry_run": True,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         if not target_service.git_enabled:
             return {
                 "git_enabled": False,
                 "error": "Git operations not available - not in a git repository",
                 "message": message,
                 "dry_run": True,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         # Get preview from service
-        preview_result = target_service.preview_commit_operation(message, sign_off=sign_off)
-        
+        preview_result = target_service.preview_commit_operation(
+            message, sign_off=sign_off
+        )
+
         if "error" in preview_result:
             return {
                 "git_enabled": True,
                 "error": preview_result["error"],
                 "message": message,
                 "dry_run": True,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         git_preview = preview_result.get("git_preview", {})
-        
+
         return {
             "git_enabled": True,
             "message": message,
@@ -226,9 +220,10 @@ def preview_git_commit(
             "would_execute": git_preview.get("would_execute", False),
             "dry_run": True,
             "repository_status": git_preview,
-            "repository_path": git_preview.get("repository_path")
+            "repository_path": git_preview.get("repository_path"),
+            "success": True,
         }
-        
+
     except Exception as e:
         logger.error(f"Failed to preview git commit: {e}")
         return {
@@ -236,7 +231,8 @@ def preview_git_commit(
             "error": str(e),
             "message": message,
             "dry_run": True,
-            "repository_path": repo_path
+            "repository_path": repo_path,
+            "success": False,
         }
 
 
@@ -246,20 +242,20 @@ def execute_git_commit(
     repo_path: str,
     stage_all: bool = False,
     sign_off: bool = True,
-    force_execute: bool = False
+    force_execute: bool = False,
 ) -> Dict[str, Any]:
     """
     Execute actual git commit with safety checks and user approval.
-    
+
     SAFETY: Requires force_execute=True to perform actual commit.
-    
+
     Args:
         message: Commit message to use
         repo_path: Path to git repository
         stage_all: Whether to stage all changes before commit (not implemented yet)
         sign_off: Whether to add sign-off to commit (default: True)
         force_execute: Must be True to execute actual commit (safety flag)
-        
+
     Returns:
         Dict containing:
         - success: Whether commit was successful
@@ -279,9 +275,9 @@ def execute_git_commit(
                 "success": False,
                 "executed": False,
                 "message": message,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         if not target_service.git_enabled:
             return {
                 "git_enabled": False,
@@ -289,23 +285,21 @@ def execute_git_commit(
                 "success": False,
                 "executed": False,
                 "message": message,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         # Execute commit with safety checks
         result = target_service.execute_commit_operation(
-            message=message,
-            force_execute=force_execute,
-            sign_off=sign_off
+            message=message, force_execute=force_execute, sign_off=sign_off
         )
-        
+
         # Add dry_run flag based on execution
         result["dry_run"] = not result.get("executed", False)
         result["git_enabled"] = True
         result["repository_path"] = repo_path
-        
+
         return result
-        
+
     except Exception as e:
         logger.error(f"Failed to execute git commit: {e}")
         return {
@@ -315,7 +309,7 @@ def execute_git_commit(
             "executed": False,
             "message": message,
             "dry_run": True,
-            "repository_path": repo_path
+            "repository_path": repo_path,
         }
 
 
@@ -330,13 +324,13 @@ def generate_and_commit(
     footer: Optional[str] = None,
     stage_all: bool = True,
     sign_off: bool = True,
-    preview_only: bool = True
+    preview_only: bool = True,
 ) -> Dict[str, Any]:
     """
     Generate commit message and optionally execute commit in one step.
-    
+
     Combines message generation with git operations for streamlined workflow.
-    
+
     Args:
         type: Commit type (feat, fix, docs, etc.)
         subject: Commit subject/description
@@ -348,7 +342,7 @@ def generate_and_commit(
         stage_all: Whether to stage all changes (not implemented yet)
         sign_off: Whether to add sign-off to commit (default: True)
         preview_only: If True, only preview (default for safety)
-        
+
     Returns:
         Dict containing:
         - message: Generated commit message
@@ -359,7 +353,7 @@ def generate_and_commit(
     try:
         # Import message generation function
         from .message_tools import generate_commit_message
-        
+
         # First generate the commit message
         message_result = generate_commit_message(
             type=type,
@@ -367,28 +361,28 @@ def generate_and_commit(
             body=body,
             scope=scope,
             breaking=breaking,
-            footer=footer
+            footer=footer,
         )
-        
+
         if "error" in message_result:
             return {
                 "error": f"Message generation failed: {message_result['error']}",
                 "message": None,
                 "is_valid": False,
-                "preview_only": preview_only
+                "preview_only": preview_only,
             }
-        
+
         generated_message = message_result["message"]
         is_valid = message_result["is_valid"]
-        
+
         if not is_valid:
             return {
                 "error": "Generated message failed validation",
                 "message": generated_message,
                 "is_valid": False,
-                "preview_only": preview_only
+                "preview_only": preview_only,
             }
-        
+
         # Now handle git operations using the provided repo_path
         if preview_only:
             # Get git preview using provided repository path
@@ -399,7 +393,7 @@ def generate_and_commit(
                 "git_enabled": git_preview.get("git_enabled", False),
                 "git_preview": git_preview,
                 "preview_only": True,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
         else:
             # Execute the commit using provided repository path
@@ -407,7 +401,7 @@ def generate_and_commit(
                 message=generated_message,
                 repo_path=repo_path,
                 sign_off=sign_off,
-                force_execute=True  # Since user explicitly set preview_only=False
+                force_execute=True,  # Since user explicitly set preview_only=False
             )
             return {
                 "message": generated_message,
@@ -415,9 +409,9 @@ def generate_and_commit(
                 "git_enabled": commit_result.get("git_enabled", False),
                 "commit_result": commit_result,
                 "preview_only": False,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
     except Exception as e:
         logger.error(f"Failed to generate and commit: {e}")
         return {
@@ -425,106 +419,83 @@ def generate_and_commit(
             "message": None,
             "is_valid": False,
             "git_enabled": service.git_enabled,
-            "preview_only": preview_only
+            "preview_only": preview_only,
         }
 
 
 @mcp.tool()
+@handle_errors(log_errors=True)
 def validate_commit_readiness(repo_path: str) -> Dict[str, Any]:
     """
     Comprehensive validation of repository readiness for commit.
-    
+
     Args:
         repo_path: Path to git repository
-    
+
     Returns:
         Dict containing:
         - ready_to_commit: Boolean overall readiness
         - checks: Dict of individual validation checks
         - recommendations: List of actions to take before commit
     """
+    # Initialize service for the specified repository
     try:
-        # Initialize service for the specified repository
-        try:
-            target_service = CommitzenService(repo_path=repo_path)
-        except Exception as e:
-            return {
-                "ready_to_commit": False,
-                "git_enabled": False,
-                "error": f"Failed to initialize service for repository '{repo_path}': {e}",
-                "checks": {},
-                "recommendations": ["Check git repository path and configuration"],
-                "repository_path": repo_path
-            }
-        
-        if not target_service.git_enabled:
-            return {
-                "ready_to_commit": False,
-                "git_enabled": False,
-                "error": "Git operations not available - not in a git repository",
-                "checks": {},
-                "recommendations": ["Initialize git repository or run from within a git repository"],
-                "repository_path": repo_path
-            }
-        
-        # Get repository status
-        status = target_service.get_repository_status()
-        
-        if "error" in status:
-            return {
-                "ready_to_commit": False,
-                "git_enabled": True,
-                "error": status["error"],
-                "checks": {},
-                "recommendations": ["Check git repository status"],
-                "repository_path": repo_path
-            }
-        
-        # Perform readiness checks
-        checks = {
-            "is_git_repository": status.get("is_git_repository", False),
-            "has_staged_files": not status.get("staging_clean", True),
-            "staged_files_count": status.get("staged_files_count", 0)
-        }
-        
-        # Determine overall readiness
-        ready_to_commit = (
-            checks["is_git_repository"] and 
-            checks["has_staged_files"] and 
-            checks["staged_files_count"] > 0
+        target_service = CommitzenService(repo_path=repo_path)
+    except Exception as e:
+        raise RepositoryError(
+            f"Failed to initialize service for repository '{repo_path}'",
+            repo_path=repo_path,
+            cause=e,
         )
-        
-        # Generate recommendations
-        recommendations = []
-        if not checks["is_git_repository"]:
-            recommendations.append("Initialize git repository")
-        if not checks["has_staged_files"]:
-            recommendations.append("Stage files for commit using 'git add'")
-        if checks["staged_files_count"] == 0:
-            recommendations.append("Add files to staging area before committing")
-        
-        if ready_to_commit:
-            recommendations.append("Repository is ready for commit")
-        
-        return {
+
+    if not target_service.git_enabled:
+        raise RepositoryError(
+            "Git operations not available - not in a git repository",
+            repo_path=repo_path,
+        )
+
+    # Get repository status
+    status = target_service.get_repository_status()
+
+    if "error" in status:
+        raise GitOperationError(status["error"], repo_path=repo_path)
+
+    # Perform readiness checks
+    checks = {
+        "is_git_repository": status.get("is_git_repository", False),
+        "has_staged_files": not status.get("staging_clean", True),
+        "staged_files_count": status.get("staged_files_count", 0),
+    }
+
+    # Determine overall readiness
+    ready_to_commit = (
+        checks["is_git_repository"]
+        and checks["has_staged_files"]
+        and checks["staged_files_count"] > 0
+    )
+
+    # Generate recommendations
+    recommendations = []
+    if not checks["is_git_repository"]:
+        recommendations.append("Initialize git repository")
+    if not checks["has_staged_files"]:
+        recommendations.append("Stage files for commit using 'git add'")
+    if checks["staged_files_count"] == 0:
+        recommendations.append("Add files to staging area before committing")
+
+    if ready_to_commit:
+        recommendations.append("Repository is ready for commit")
+
+    return create_success_response(
+        {
             "ready_to_commit": ready_to_commit,
             "git_enabled": True,
             "checks": checks,
             "recommendations": recommendations,
             "repository_status": status,
-            "repository_path": repo_path
+            "repository_path": repo_path,
         }
-        
-    except Exception as e:
-        logger.error(f"Failed to validate commit readiness: {e}")
-        return {
-            "ready_to_commit": False,
-            "git_enabled": False,
-            "error": str(e),
-            "checks": {},
-            "recommendations": ["Check git repository configuration"],
-            "repository_path": repo_path
-        }
+    )
 
 
 @mcp.tool()
@@ -533,20 +504,20 @@ def stage_files_and_commit(
     message: str,
     repo_path: str,
     sign_off: bool = True,
-    dry_run: bool = True
+    dry_run: bool = True,
 ) -> Dict[str, Any]:
     """
     Stage specific files and commit with provided message.
-    
+
     Useful for selective commits of specific files.
-    
+
     Args:
         files: List of file paths to stage
         message: Commit message to use
         repo_path: Path to git repository
         sign_off: Whether to add sign-off to commit (default: True)
         dry_run: Preview only (default True for safety)
-        
+
     Returns:
         Dict containing staging and commit results
     """
@@ -562,9 +533,9 @@ def stage_files_and_commit(
                 "files": files,
                 "message": message,
                 "dry_run": dry_run,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         if not target_service.git_enabled:
             return {
                 "git_enabled": False,
@@ -573,9 +544,9 @@ def stage_files_and_commit(
                 "files": files,
                 "message": message,
                 "dry_run": dry_run,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         # Validate message format first
         is_valid = target_service.validate_message(message)
         if not is_valid:
@@ -587,9 +558,9 @@ def stage_files_and_commit(
                 "is_valid": False,
                 "dry_run": dry_run,
                 "git_enabled": True,
-                "repository_path": repo_path
+                "repository_path": repo_path,
             }
-        
+
         if dry_run:
             # Preview mode - don't actually stage or commit
             return {
@@ -603,8 +574,8 @@ def stage_files_and_commit(
                 "preview": {
                     "would_stage": files,
                     "would_commit": True,
-                    "commit_message": message
-                }
+                    "commit_message": message,
+                },
             }
         else:
             # Actually stage files and commit
@@ -616,12 +587,14 @@ def stage_files_and_commit(
                     "message": message,
                     "dry_run": dry_run,
                     "git_enabled": True,
-                    "repository_path": repo_path
+                    "repository_path": repo_path,
                 }
-            
+
             # Stage the files
-            stage_result = target_service.git_service.add_files(*files, force_execute=True)
-            
+            stage_result = target_service.git_service.add_files(
+                *files, force_execute=True
+            )
+
             if not stage_result.get("success", False):
                 return {
                     "error": f"Failed to stage files: {stage_result.get('error', 'Unknown error')}",
@@ -631,16 +604,14 @@ def stage_files_and_commit(
                     "dry_run": dry_run,
                     "git_enabled": True,
                     "repository_path": repo_path,
-                    "stage_result": stage_result
+                    "stage_result": stage_result,
                 }
-            
+
             # Now commit the staged files
             commit_result = target_service.execute_commit_operation(
-                message=message,
-                force_execute=True,
-                sign_off=sign_off
+                message=message, force_execute=True, sign_off=sign_off
             )
-            
+
             return {
                 "success": commit_result.get("success", False),
                 "files": files,
@@ -650,9 +621,9 @@ def stage_files_and_commit(
                 "git_enabled": True,
                 "repository_path": repo_path,
                 "stage_result": stage_result,
-                "commit_result": commit_result
+                "commit_result": commit_result,
             }
-        
+
     except Exception as e:
         logger.error(f"Failed to stage files and commit: {e}")
         return {
@@ -662,5 +633,5 @@ def stage_files_and_commit(
             "message": message,
             "dry_run": dry_run,
             "git_enabled": False,
-            "repository_path": repo_path
+            "repository_path": repo_path,
         }
