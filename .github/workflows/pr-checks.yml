@@ -112,19 +112,6 @@ jobs:
           changelog: true
           changelog_increment_filename: version_preview.md
 
-      - name: Read changelog preview
-        id: changelog
-        if: always() && steps.cz-preview.outcome == 'success'
-        run: |
-          if [ -f "version_preview.md" ]; then
-            # Skip the first line (version header) and capture only the content
-            echo "content<<EOF" >> $GITHUB_OUTPUT
-            tail -n +2 version_preview.md >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
-          else
-            echo "content=No changelog changes detected" >> $GITHUB_OUTPUT
-          fi
-
       - name: Get PR metadata
         id: pr-metadata
         uses: actions/github-script@v7
@@ -192,6 +179,18 @@ jobs:
           echo '${{ steps.pr-metadata.outputs.result }}' | jq -r '.top_files[] | "\(.filename) (+\(.additions)/-\(.deletions))"' >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
+      - name: Set changelog preview content (success)
+        if: steps.cz-preview.outcome == 'success'
+        run: |
+          echo "CHANGELOG_PREVIEW<<EOF" >> $GITHUB_ENV
+          cat version_preview.md >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Set changelog preview content (failure)
+        if: steps.cz-preview.outcome != 'success'
+        run: |
+          echo 'CHANGELOG_PREVIEW=❌ Could not generate changelog preview' >> $GITHUB_ENV
+
       - name: Create version preview comment
         if: always()
         uses: thollander/actions-comment-pull-request@v3
@@ -215,7 +214,7 @@ jobs:
             ```
 
             ### Potential Changelog Changes
-            ${{ steps.cz-preview.outcome == 'success' && steps.changelog.outputs.content || '❌ Could not generate changelog preview' }}
+            ${{ env.CHANGELOG_PREVIEW }}
 
             ---
             *This is a preview only. To actually bump the version, comment `/approve-version-bump` on this PR.*
