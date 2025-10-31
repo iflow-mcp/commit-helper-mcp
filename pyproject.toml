@@ -1,5 +1,5 @@
 [project]
-name = "commit-helper-mcp"
+name = "iflow-mcp_commit-helper-mcp"
 version = "0.6.0"
 description = "MCP server for Commitizen integration with direct API access"
 readme = "README.md"
